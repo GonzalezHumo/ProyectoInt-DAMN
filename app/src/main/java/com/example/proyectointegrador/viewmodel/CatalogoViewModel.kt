@@ -1,6 +1,9 @@
 package com.example.proyectointegrador.viewmodel
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.proyectointegrador.data.AppDatabase
@@ -25,6 +28,10 @@ class CatalogoViewModel(application: Application) : AndroidViewModel(application
     // Para la pantalla de administración: todo
     val todasLasEmpleadas = repository.todasLasEmpleadas
     val todosLosServicios = repository.todosLosServicios
+
+    // Registro que se está editando; null significa que el formulario es para uno nuevo
+    var empleadaEnEdicion by mutableStateOf<Empleada?>(null)
+    var servicioEnEdicion by mutableStateOf<Servicio?>(null)
 
     fun guardarEmpleada(empleada: Empleada) {
         viewModelScope.launch { repository.guardarEmpleada(empleada) }

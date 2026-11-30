@@ -18,6 +18,9 @@ import com.example.proyectointegrador.presentation.MovimientoScreen
 import com.example.proyectointegrador.presentation.ProductoFormScreen
 import com.example.proyectointegrador.presentation.ProductosScreen
 import com.example.proyectointegrador.presentation.ComisionesScreen
+import com.example.proyectointegrador.presentation.CatalogoScreen
+import com.example.proyectointegrador.presentation.EmpleadaFormScreen
+import com.example.proyectointegrador.presentation.ServicioFormScreen
 import com.example.proyectointegrador.ui.theme.ProyectoIntegradorTheme
 import com.example.proyectointegrador.viewmodel.CatalogoViewModel
 import com.example.proyectointegrador.viewmodel.CitaViewModel
@@ -48,8 +51,46 @@ class MainActivity : ComponentActivity() {
                             onCerrar = { navController.navigate("cierre") },
                             onComprobante = { navController.navigate("comprobante") },
                             onComisiones = { navController.navigate("comisiones") },
-                            onProductos = { navController.navigate("productos") }
+                            onProductos = { navController.navigate("productos") },
+                            onCatalogo = { navController.navigate("catalogo") }
                         )
+                    }
+                    composable("catalogo") {
+                        val empleadas by catalogoViewModel.todasLasEmpleadas.collectAsState(initial = emptyList())
+                        val servicios by catalogoViewModel.todosLosServicios.collectAsState(initial = emptyList())
+                        CatalogoScreen(
+                            empleadas = empleadas,
+                            servicios = servicios,
+                            onNuevaEmpleada = {
+                                catalogoViewModel.empleadaEnEdicion = null
+                                navController.navigate("empleada_form")
+                            },
+                            onEditarEmpleada = { empleada ->
+                                catalogoViewModel.empleadaEnEdicion = empleada
+                                navController.navigate("empleada_form")
+                            },
+                            onNuevoServicio = {
+                                catalogoViewModel.servicioEnEdicion = null
+                                navController.navigate("servicio_form")
+                            },
+                            onEditarServicio = { servicio ->
+                                catalogoViewModel.servicioEnEdicion = servicio
+                                navController.navigate("servicio_form")
+                            },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    }
+                    composable("empleada_form") {
+                        EmpleadaFormScreen(catalogoViewModel.empleadaEnEdicion) { empleada ->
+                            catalogoViewModel.guardarEmpleada(empleada)
+                            navController.popBackStack()
+                        }
+                    }
+                    composable("servicio_form") {
+                        ServicioFormScreen(catalogoViewModel.servicioEnEdicion) { servicio ->
+                            catalogoViewModel.guardarServicio(servicio)
+                            navController.popBackStack()
+                        }
                     }
                     composable("formulario") {
                         // Lista de citas actuales, para revisar empalmes al guardar
