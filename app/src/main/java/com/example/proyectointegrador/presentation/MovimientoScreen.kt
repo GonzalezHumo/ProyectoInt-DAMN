@@ -27,7 +27,11 @@ import com.example.proyectointegrador.data.Producto
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MovimientoScreen(producto: Producto, esEntrada: Boolean, onConfirmar: (Producto) -> Unit) {
+fun MovimientoScreen(
+    producto: Producto,
+    esEntrada: Boolean,
+    onConfirmar: (cantidad: Int, costo: Double) -> Unit   // el repositorio revisa las existencias
+) {
     val context = LocalContext.current
 
     var cantidad by remember { mutableStateOf("") }
@@ -84,19 +88,9 @@ fun MovimientoScreen(producto: Producto, esEntrada: Boolean, onConfirmar: (Produ
                     when {
                         cantidadNumero == null || cantidadNumero <= 0 ->
                             Toast.makeText(context, "Escribe una cantidad válida", Toast.LENGTH_SHORT).show()
-                        !esEntrada && cantidadNumero > producto.existencias ->
-                            Toast.makeText(context, "Solo hay ${producto.existencias} piezas", Toast.LENGTH_SHORT).show()
                         esEntrada && (costoNumero == null || costoNumero < 0) ->
                             Toast.makeText(context, "Escribe un costo válido", Toast.LENGTH_SHORT).show()
-                        esEntrada -> onConfirmar(
-                            producto.copy(
-                                existencias = producto.existencias + cantidadNumero,
-                                costo = costoNumero ?: producto.costo
-                            )
-                        )
-                        else -> onConfirmar(
-                            producto.copy(existencias = producto.existencias - cantidadNumero)
-                        )
+                        else -> onConfirmar(cantidadNumero, costoNumero ?: producto.costo)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

@@ -34,4 +34,19 @@ class ProductoViewModel(application: Application) : AndroidViewModel(application
     fun eliminar(producto: Producto) {
         viewModelScope.launch { repository.eliminar(producto) }
     }
+
+    // Venta: si no alcanzan las piezas, no se registra y se avisa con el mensaje
+    fun registrarVenta(producto: Producto, cantidad: Int, onListo: () -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            val error = repository.registrarVenta(producto, cantidad)
+            if (error == null) onListo() else onError(error)
+        }
+    }
+
+    fun registrarEntrada(producto: Producto, cantidad: Int, costo: Double, onListo: () -> Unit) {
+        viewModelScope.launch {
+            repository.registrarEntrada(producto, cantidad, costo)
+            onListo()
+        }
+    }
 }

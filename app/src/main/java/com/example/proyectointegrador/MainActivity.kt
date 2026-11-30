@@ -154,17 +154,25 @@ class MainActivity : ComponentActivity() {
                     composable("entrada") {
                         // El producto elegido viene de la variable del ViewModel
                         productoViewModel.productoEnEdicion?.let { producto ->
-                            MovimientoScreen(producto, esEntrada = true) { actualizado ->
-                                productoViewModel.actualizar(actualizado)
-                                navController.popBackStack()
+                            MovimientoScreen(producto, esEntrada = true) { cantidad, costo ->
+                                productoViewModel.registrarEntrada(producto, cantidad, costo) {
+                                    navController.popBackStack()
+                                }
                             }
                         }
                     }
                     composable("venta") {
                         productoViewModel.productoEnEdicion?.let { producto ->
-                            MovimientoScreen(producto, esEntrada = false) { actualizado ->
-                                productoViewModel.actualizar(actualizado)
-                                navController.popBackStack()
+                            MovimientoScreen(producto, esEntrada = false) { cantidad, _ ->
+                                // El repositorio revisa que alcancen las piezas
+                                productoViewModel.registrarVenta(
+                                    producto,
+                                    cantidad,
+                                    onListo = { navController.popBackStack() },
+                                    onError = { mensaje ->
+                                        Toast.makeText(applicationContext, mensaje, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
                             }
                         }
                     }

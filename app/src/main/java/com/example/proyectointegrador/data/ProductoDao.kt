@@ -12,6 +12,10 @@ interface ProductoDao {
     @Query("SELECT * FROM productos ORDER BY nombre")
     fun obtenerTodos(): Flow<List<Producto>>      // lista reactiva, ordenada por nombre
 
+    // Lee un producto tal como está ahorita en la base (para revisar existencias)
+    @Query("SELECT * FROM productos WHERE id = :id")
+    suspend fun obtenerPorId(id: Int): Producto?
+
     @Insert
     suspend fun insertar(producto: Producto)
 
