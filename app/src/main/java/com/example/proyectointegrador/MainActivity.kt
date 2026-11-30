@@ -1,6 +1,7 @@
 package com.example.proyectointegrador
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -93,20 +94,22 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     composable("formulario") {
-                        // Lista de citas actuales, para revisar empalmes al guardar
-                        val citas by viewModel.citas.collectAsState(initial = emptyList())
-                        // Empleadas y servicios ahora vienen de la base de datos
+                        // Empleadas y servicios vienen de la base de datos
                         val empleadas by catalogoViewModel.empleadasActivas.collectAsState(initial = emptyList())
                         val servicios by catalogoViewModel.serviciosActivos.collectAsState(initial = emptyList())
                         FormularioScreen(
                             citaEnEdicion = viewModel.citaEnEdicion,
-                            citasExistentes = citas,
                             empleadas = empleadas,
                             servicios = servicios
                         ) { cita ->
-                            if (viewModel.citaEnEdicion == null) viewModel.guardar(cita)
-                            else viewModel.actualizar(cita)
-                            navController.popBackStack()
+                            // El repositorio revisa empalmes antes de guardar
+                            viewModel.guardar(
+                                cita,
+                                onGuardada = { navController.popBackStack() },
+                                onEmpalme = { mensaje ->
+                                    Toast.makeText(applicationContext, mensaje, Toast.LENGTH_LONG).show()
+                                }
+                            )
                         }
                     }
                     composable("cierre") {

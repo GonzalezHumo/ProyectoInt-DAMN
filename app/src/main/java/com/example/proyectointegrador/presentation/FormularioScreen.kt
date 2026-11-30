@@ -38,7 +38,6 @@ private val horarios = (9..19).flatMap { h ->
 @Composable
 fun FormularioScreen(
     citaEnEdicion: Cita?,
-    citasExistentes: List<Cita>,
     empleadas: List<Empleada>,      // vienen de la tabla empleadas (solo activas)
     servicios: List<Servicio>,      // vienen de la tabla servicios (solo activos)
     onGuardar: (Cita) -> Unit
@@ -157,14 +156,6 @@ fun FormularioScreen(
             Button(
                 onClick = {
                     val montoNumero = monto.toDoubleOrNull()
-                    // Busca otra cita (que no sea esta, ni cancelada) a la misma fecha y hora con alguna de las mismas empleadas
-                    val conflicto = citasExistentes.firstOrNull { otra ->
-                        otra.id != (citaEnEdicion?.id ?: 0) &&
-                                otra.estatus != "Cancelada" &&
-                                otra.fecha == fecha &&
-                                otra.hora == hora &&
-                                otra.estilista.split(", ").any { it in empleadasElegidas }
-                    }
                     when {
                         nombre.isBlank() -> Toast.makeText(context, "Escribe el nombre", Toast.LENGTH_SHORT).show()
                         celular.isBlank() -> Toast.makeText(context, "Escribe el celular", Toast.LENGTH_SHORT).show()
@@ -172,16 +163,6 @@ fun FormularioScreen(
                         empleadasElegidas.isEmpty() -> Toast.makeText(context, "Elige quién atiende", Toast.LENGTH_SHORT).show()
                         fecha.isBlank() -> Toast.makeText(context, "Elige la fecha", Toast.LENGTH_SHORT).show()
                         hora.isBlank() -> Toast.makeText(context, "Elige la hora", Toast.LENGTH_SHORT).show()
-                        conflicto != null -> {
-                            val ocupadas = conflicto.estilista.split(", ")
-                                .filter { it in empleadasElegidas }
-                                .joinToString(", ")
-                            Toast.makeText(
-                                context,
-                                "$ocupadas ya tiene una cita el $fecha a las $hora",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
                         anticipo && montoNumero == null -> Toast.makeText(context, "Escribe un monto válido", Toast.LENGTH_SHORT).show()
                         else -> onGuardar(
                             Cita(

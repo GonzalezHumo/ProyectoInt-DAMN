@@ -12,15 +12,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class CitaViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = CitaRepository(
-        AppDatabase.getDatabase(application).citaDao()
-    )
+    private val db = AppDatabase.getDatabase(application)
+    private val repository = CitaRepository(db.citaDao(), db.servicioDao())
 
     val citas = repository.citas
 
-    fun guardar(cita: Cita) {
+    // Guarda la cita nueva o editada. Si hay empalme, no se guarda y se avisa con el mensaje.
+    fun guardar(cita: Cita, onGuardada: () -> Unit, onEmpalme: (String) -> Unit) {
         viewModelScope.launch {
-            repository.guardar(cita)
+            val empalme = repository.guardar(cita)
+            if (empalme == null) onGuardada() else onEmpalme(empalme)
         }
     }
 
@@ -39,8 +40,8 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
     // Cita que se está editando; null significa que el formulario es para una cita nueva
     var citaEnEdicion by mutableStateOf<Cita?>(null)
 
+    // Para cerrar una cita (no revisa empalmes)
     fun actualizar(cita: Cita) {
         viewModelScope.launch { repository.actualizar(cita) }
     }
 }
-
