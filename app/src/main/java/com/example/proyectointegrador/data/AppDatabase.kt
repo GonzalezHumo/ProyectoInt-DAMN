@@ -43,6 +43,16 @@ abstract class AppDatabase : RoomDatabase() {
     // Al crear la base por primera vez se cargan las empleadas y servicios
     // que antes estaban escritos en FormularioScreen.
     private object DatosIniciales : RoomDatabase.Callback() {
+        // Cada vez que se abre la base: si la tabla de empleadas está vacía,
+        // se cargan los datos iniciales. Así funciona aunque la base ya existiera.
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            super.onOpen(db)
+            val cursor = db.query("SELECT COUNT(*) FROM empleadas")
+            cursor.moveToFirst()
+            val cuantas = cursor.getInt(0)
+            cursor.close()
+            if (cuantas == 0) onCreate(db)
+        }
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
             val empleadas = listOf(

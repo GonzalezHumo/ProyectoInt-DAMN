@@ -1,0 +1,36 @@
+package com.example.proyectointegrador.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.proyectointegrador.data.AppDatabase
+import com.example.proyectointegrador.data.CatalogoRepository
+import com.example.proyectointegrador.data.Empleada
+import com.example.proyectointegrador.data.Servicio
+import kotlinx.coroutines.launch
+
+class CatalogoViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository: CatalogoRepository
+
+    init {
+        val db = AppDatabase.getDatabase(application)
+        repository = CatalogoRepository(db.empleadaDao(), db.servicioDao())
+    }
+
+    // Para el formulario de citas: solo lo que está activo
+    val empleadasActivas = repository.empleadasActivas
+    val serviciosActivos = repository.serviciosActivos
+
+    // Para la pantalla de administración: todo
+    val todasLasEmpleadas = repository.todasLasEmpleadas
+    val todosLosServicios = repository.todosLosServicios
+
+    fun guardarEmpleada(empleada: Empleada) {
+        viewModelScope.launch { repository.guardarEmpleada(empleada) }
+    }
+
+    fun guardarServicio(servicio: Servicio) {
+        viewModelScope.launch { repository.guardarServicio(servicio) }
+    }
+}

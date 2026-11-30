@@ -26,40 +26,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
-
-private val servicios = listOf("Uñas", "Maquillaje", "Peinado", "Tinte", "Tratamiento", "Keratina")
+import com.example.proyectointegrador.data.Empleada
+import com.example.proyectointegrador.data.Servicio
 
 // Horarios cada media hora, de 09:00 a 19:30
 private val horarios = (9..19).flatMap { h ->
     listOf("%02d:00".format(h), "%02d:30".format(h))
 }
 
-private val maquillistas = listOf("Ana", "Fernanda Cruz", "Adriana")
-private val estilistas = listOf("Rocio", "Alba", "Karen", "Ana")
-private val manicuristas = listOf("Karen", "Fernanda Olgin")
-
-private val empleadasPorServicio = mapOf(
-    "Uñas" to manicuristas,
-    "Maquillaje" to maquillistas,
-    "Peinado" to estilistas,
-    "Tinte" to estilistas,
-    "Tratamiento" to estilistas,
-    "Keratina" to estilistas
-)
-
-private val todasLasEmpleadas = empleadasPorServicio.values.flatten().distinct().sorted()
-
-private fun empleadasDisponibles(serviciosElegidos: List<String>): List<String> {
-    if (serviciosElegidos.isEmpty()) return todasLasEmpleadas
-    return serviciosElegidos
-        .flatMap { servicio -> empleadasPorServicio[servicio] ?: emptyList() }
-        .distinct()
-        .sorted()
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FormularioScreen(citaEnEdicion: Cita?, citasExistentes: List<Cita>, onGuardar: (Cita) -> Unit) {    val context = LocalContext.current
+fun FormularioScreen(
+    citaEnEdicion: Cita?,
+    citasExistentes: List<Cita>,
+    empleadas: List<Empleada>,      // vienen de la tabla empleadas (solo activas)
+    servicios: List<Servicio>,      // vienen de la tabla servicios (solo activos)
+    onGuardar: (Cita) -> Unit
+) {
+    val context = LocalContext.current
+
+    val nombresServicios = servicios.map { it.nombre }
+
+    // Empleadas que pueden hacer alguno de los servicios elegidos, según su módulo.
+    // Si no se ha elegido servicio, se muestran todas.
+    fun empleadasDisponibles(elegidos: List<String>): List<String> {
+        val modulos = servicios.filter { it.nombre in elegidos }.map { it.modulo }.toSet()
+        return empleadas
+            .filter { empleada -> modulos.isEmpty() || empleada.modulos.any { it in modulos } }
+            .map { it.nombre }
+            .sorted()
+    }
 
     // Si hay una cita en edición, los campos arrancan con sus datos; si no, vacíos
     var nombre by remember { mutableStateOf(citaEnEdicion?.nombreClienta ?: "") }
@@ -111,7 +107,7 @@ fun FormularioScreen(citaEnEdicion: Cita?, citasExistentes: List<Cita>, onGuarda
 
             CustomSpinnerMultiple(
                 etiqueta = "Servicios",
-                opciones = servicios,
+                opciones = nombresServicios,
                 seleccionados = serviciosElegidos,
                 onCambio = { nuevos ->
                     serviciosElegidos = nuevos

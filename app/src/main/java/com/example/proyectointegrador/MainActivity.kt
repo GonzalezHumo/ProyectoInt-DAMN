@@ -19,6 +19,7 @@ import com.example.proyectointegrador.presentation.ProductoFormScreen
 import com.example.proyectointegrador.presentation.ProductosScreen
 import com.example.proyectointegrador.presentation.ComisionesScreen
 import com.example.proyectointegrador.ui.theme.ProyectoIntegradorTheme
+import com.example.proyectointegrador.viewmodel.CatalogoViewModel
 import com.example.proyectointegrador.viewmodel.CitaViewModel
 import com.example.proyectointegrador.viewmodel.ProductoViewModel
 
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel by viewModels<CitaViewModel>()
     private val productoViewModel by viewModels<ProductoViewModel>()
+    private val catalogoViewModel by viewModels<CatalogoViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,9 +54,14 @@ class MainActivity : ComponentActivity() {
                     composable("formulario") {
                         // Lista de citas actuales, para revisar empalmes al guardar
                         val citas by viewModel.citas.collectAsState(initial = emptyList())
+                        // Empleadas y servicios ahora vienen de la base de datos
+                        val empleadas by catalogoViewModel.empleadasActivas.collectAsState(initial = emptyList())
+                        val servicios by catalogoViewModel.serviciosActivos.collectAsState(initial = emptyList())
                         FormularioScreen(
                             citaEnEdicion = viewModel.citaEnEdicion,
-                            citasExistentes = citas
+                            citasExistentes = citas,
+                            empleadas = empleadas,
+                            servicios = servicios
                         ) { cita ->
                             if (viewModel.citaEnEdicion == null) viewModel.guardar(cita)
                             else viewModel.actualizar(cita)
