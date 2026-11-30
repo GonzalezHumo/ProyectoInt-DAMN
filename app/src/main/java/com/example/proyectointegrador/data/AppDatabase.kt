@@ -4,11 +4,20 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Cita::class, Producto::class], version = 3)
+@Database(
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class],
+    version = 4,
+    exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
+)
+@TypeConverters(Convertidores::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun citaDao(): CitaDao
     abstract fun productoDao(): ProductoDao
+    abstract fun empleadaDao(): EmpleadaDao
+    abstract fun servicioDao(): ServicioDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -19,10 +28,53 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "salon_db"
-                ).fallbackToDestructiveMigration(true)
+                )
+                    // Solo se permite borrar al venir de versiones viejas (1 a 3),
+                    // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
+                    .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
+                    .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
                 instance
+            }
+        }
+    }
+
+    // Al crear la base por primera vez se cargan las empleadas y servicios
+    // que antes estaban escritos en FormularioScreen.
+    private object DatosIniciales : RoomDatabase.Callback() {
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            super.onCreate(db)
+            val empleadas = listOf(
+                "Adriana" to "MAQUILLAJE",
+                "Alba" to "CABELLO,TRATAMIENTOS",
+                "Ana" to "MAQUILLAJE,CABELLO,TRATAMIENTOS",
+                "Fernanda Cruz" to "MAQUILLAJE",
+                "Fernanda Olgin" to "UNAS",
+                "Karen" to "UNAS,CABELLO,TRATAMIENTOS",
+                "Rocio" to "CABELLO,TRATAMIENTOS"
+            )
+            empleadas.forEach { (nombre, modulos) ->
+                db.execSQL(
+                    "INSERT INTO empleadas (nombre, modulos, activa) VALUES (?, ?, 1)",
+                    arrayOf<Any?>(nombre, modulos)
+                )
+            }
+            // Precio y duración de ejemplo: se ajustan desde la app
+            val servicios = listOf(
+                "Uñas" to "UNAS",
+                "Maquillaje" to "MAQUILLAJE",
+                "Peinado" to "CABELLO",
+                "Tinte" to "CABELLO",
+                "Keratina" to "CABELLO",
+                "Tratamiento" to "TRATAMIENTOS"
+            )
+            servicios.forEach { (nombre, modulo) ->
+                db.execSQL(
+                    "INSERT INTO servicios (nombre, modulo, precioBase, duracionMinutos, porcentajeComision, activo) " +
+                            "VALUES (?, ?, 0.0, 60, 0.30, 1)",
+                    arrayOf<Any?>(nombre, modulo)
+                )
             }
         }
     }
