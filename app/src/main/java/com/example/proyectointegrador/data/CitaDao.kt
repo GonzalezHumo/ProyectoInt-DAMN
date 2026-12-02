@@ -9,11 +9,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CitaDao {
-    @Query("SELECT * FROM citas ORDER BY fecha, hora") //trae todas las citas
+    // La fecha se guarda como dd/MM/yyyy, así que se ordena por año, mes y día
+    @Query("SELECT * FROM citas ORDER BY substr(fecha, 7, 4), substr(fecha, 4, 2), substr(fecha, 1, 2), hora")
     fun obtenerTodas(): Flow<List<Cita>> //actualiza lista
 
-    // Citas de un día que no están canceladas; se usa para revisar empalmes
-    @Query("SELECT * FROM citas WHERE fecha = :fecha AND estatus != 'Cancelada'")
+    // Citas de un día que siguen ocupando horario; se usa para revisar empalmes
+    @Query("SELECT * FROM citas WHERE fecha = :fecha AND estatus NOT IN ('Cancelada', 'No se presentó')")
     suspend fun citasDelDia(fecha: String): List<Cita>
 
     @Insert
