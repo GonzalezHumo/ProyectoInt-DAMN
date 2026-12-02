@@ -211,8 +211,8 @@ fun CitaItem(
 
                 // Resumen de cobro: solo cuando la cita ya está finalizada
                 if (cita.estatus == "Finalizada") {
-                    val descuento = if (cita.anticipo) cita.montoAnticipo else 0.0
-                    val total = cita.precioFinal - descuento + cita.propina
+                    val descuento = cita.descuentoAnticipo()
+                    val total = cita.totalACobrar()
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Precio final: $${"%.2f".format(cita.precioFinal)}")

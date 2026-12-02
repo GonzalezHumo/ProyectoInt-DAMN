@@ -25,36 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.proyectointegrador.data.Cita
-
-// Porcentaje de comisión de ejemplo; se cambia aquí si el salón usa otro (0.30 = 30%)
-private const val PORCENTAJE_COMISION = 0.30
+import com.example.proyectointegrador.data.Comision
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ComisionesScreen(citas: List<Cita>, onVolver: () -> Unit) {
-    // Solo cuentan las citas que ya se finalizaron
-    val finalizadas = citas.filter { it.estatus == "Finalizada" }
-
-    // Mapas que se van llenando: nombre de la empleada -> total
-    val ventas = mutableMapOf<String, Double>()
-    val propinas = mutableMapOf<String, Double>()
-    val atendidas = mutableMapOf<String, Int>()
-
-    finalizadas.forEach { cita ->
-        // "Karen, Ana" -> ["Karen", "Ana"]
-        val empleadas = cita.estilista.split(", ").filter { it.isNotBlank() }
-        if (empleadas.isNotEmpty()) {
-            empleadas.forEach { nombre ->
-                // El precio y la propina se reparten en partes iguales entre las que atendieron
-                ventas[nombre] = (ventas[nombre] ?: 0.0) + cita.precioFinal / empleadas.size
-                propinas[nombre] = (propinas[nombre] ?: 0.0) + cita.propina / empleadas.size
-                atendidas[nombre] = (atendidas[nombre] ?: 0) + 1
-            }
-        }
-    }
-    val nombres = ventas.keys.sorted()
-
+fun ComisionesScreen(comisiones: List<Comision>, onVolver: () -> Unit) {
+    // Ya no se calcula nada aquí: las comisiones llegan listas desde el repositorio
     Scaffold(
         topBar = {
             TopAppBar(
@@ -70,7 +46,7 @@ fun ComisionesScreen(citas: List<Cita>, onVolver: () -> Unit) {
             )
         }
     ) { paddingValues ->
-        if (nombres.isEmpty()) {
+        if (comisiones.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 contentAlignment = Alignment.Center
@@ -83,23 +59,20 @@ fun ComisionesScreen(citas: List<Cita>, onVolver: () -> Unit) {
                 contentPadding = PaddingValues(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(nombres) { nombre ->
-                    val totalVentas = ventas[nombre] ?: 0.0
-                    val comision = totalVentas * PORCENTAJE_COMISION
-
+                items(comisiones) { c ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(nombre, style = MaterialTheme.typography.titleMedium)
-                            Text("Citas atendidas: ${atendidas[nombre] ?: 0}")
-                            Text("Ventas: $${"%.2f".format(totalVentas)}")
+                            Text(c.nombre, style = MaterialTheme.typography.titleMedium)
+                            Text("Citas atendidas: ${c.citasAtendidas}")
+                            Text("Ventas: $${"%.2f".format(c.ventas)}")
                             Text(
-                                "Comisión (${(PORCENTAJE_COMISION * 100).toInt()}%): $${"%.2f".format(comision)}",
+                                "Comisión: $${"%.2f".format(c.comision)}",
                                 style = MaterialTheme.typography.titleSmall
                             )
-                            Text("Propinas: $${"%.2f".format(propinas[nombre] ?: 0.0)}")
+                            Text("Propinas: $${"%.2f".format(c.propinas)}")
                         }
                     }
                 }

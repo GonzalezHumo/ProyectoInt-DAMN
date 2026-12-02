@@ -5,11 +5,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Cita::class, Producto::class, Empleada::class, Servicio::class],
-    version = 4,
+    version = 5,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -32,11 +33,20 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
+                    .addMigrations(MIGRACION_4_5)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
                 instance
             }
+        }
+    }
+
+    // Versión 4 -> 5: se agrega a las citas la columna del % de comisión.
+    // Solo agrega la columna; no se borra ninguna cita.
+    private object MIGRACION_4_5 : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE citas ADD COLUMN porcentajeComision REAL NOT NULL DEFAULT 0")
         }
     }
 
@@ -53,6 +63,7 @@ abstract class AppDatabase : RoomDatabase() {
             cursor.close()
             if (cuantas == 0) onCreate(db)
         }
+
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
             val empleadas = listOf(

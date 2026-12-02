@@ -1,5 +1,6 @@
 package com.example.proyectointegrador.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -16,5 +17,16 @@ data class Cita(
     val montoAnticipo: Double = 0.0,
     val estatus: String = "Pendiente",
     val precioFinal: Double = 0.0,
-    val propina: Double = 0.0       // nuevo: se captura al cerrar la cita
-)
+    val propina: Double = 0.0,      // se captura al cerrar la cita
+    // % de comisión que tenía el servicio al cerrar la cita (0.40 = 40%).
+    // Se guarda para que cambiar el catálogo después no cambie comisiones ya pagadas.
+    // 0 significa que la cita todavía no se ha cerrado.
+    @ColumnInfo(defaultValue = "0")
+    val porcentajeComision: Double = 0.0
+) {
+    // Lo que ya pagó por adelantado; si no dejó anticipo es 0
+    fun descuentoAnticipo(): Double = if (anticipo) montoAnticipo else 0.0
+
+    // Lo que se cobra al final: precio - anticipo + propina
+    fun totalACobrar(): Double = precioFinal - descuentoAnticipo() + propina
+}

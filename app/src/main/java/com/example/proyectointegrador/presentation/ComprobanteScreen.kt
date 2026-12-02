@@ -23,9 +23,9 @@ import com.example.proyectointegrador.data.Cita
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComprobanteScreen(cita: Cita, onVolver: () -> Unit) {
-    // Mismo cálculo que el resumen de cobro de la tarjeta
-    val descuento = if (cita.anticipo) cita.montoAnticipo else 0.0
-    val total = cita.precioFinal - descuento + cita.propina
+    // El cálculo vive en Cita, así es igual en la tarjeta y en el comprobante
+    val descuento = cita.descuentoAnticipo()
+    val total = cita.totalACobrar()
 
     Scaffold(
         topBar = {

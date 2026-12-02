@@ -1,6 +1,7 @@
 package com.example.proyectointegrador.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 class CitaRepository(
@@ -8,6 +9,12 @@ class CitaRepository(
     private val servicioDao: ServicioDao   // para saber cuánto dura cada servicio
 ) {
     val citas: Flow<List<Cita>> = dao.obtenerTodas()
+
+    // Comisiones por empleada; se recalculan solas cuando cambian las citas o los servicios
+    val comisiones: Flow<List<Comision>> =
+        combine(dao.obtenerTodas(), servicioDao.obtenerTodos()) { citas, servicios ->
+            calcularComisiones(citas, servicios)
+        }
 
     // Guarda una cita nueva o editada, pero antes revisa empalmes.
     // Regresa null si se guardó, o un mensaje si alguna empleada ya está ocupada.
@@ -21,7 +28,15 @@ class CitaRepository(
     suspend fun eliminar(cita: Cita) = dao.eliminar(cita)
 
     // Para cambiar estatus o cerrar una cita (no revisa empalmes)
+    // Para cambiar estatus (no revisa empalmes)
     suspend fun actualizar(cita: Cita) = dao.actualizar(cita)
+
+    // Cierra la cita y guarda el % de comisión que tiene el servicio en este momento.
+    // Así, si después cambia el catálogo, esta cita conserva su comisión.
+    suspend fun cerrar(cita: Cita) {
+        val servicios = servicioDao.obtenerTodos().first()
+        dao.actualizar(cita.copy(porcentajeComision = porcentajeDeCita(cita, servicios)))
+    }
 
     // Regla de negocio: una empleada no puede tener dos citas que se crucen en el tiempo
     private suspend fun buscarEmpalme(cita: Cita): String? {
@@ -42,6 +57,50 @@ class CitaRepository(
             }
         }
         return null
+    }
+
+    // Regla de negocio de comisiones:
+    // - solo cuentan las citas finalizadas
+    // - el precio y la propina se reparten en partes iguales entre las que atendieron
+    // - el % sale del catálogo; si la cita tiene varios servicios se usa el promedio
+    private fun calcularComisiones(citas: List<Cita>, servicios: List<Servicio>): List<Comision> {
+        val ventas = mutableMapOf<String, Double>()
+        val comision = mutableMapOf<String, Double>()
+        val propinas = mutableMapOf<String, Double>()
+        val atendidas = mutableMapOf<String, Int>()
+
+        for (cita in citas.filter { it.estatus == "Finalizada" }) {
+            val empleadas = cita.estilista.split(", ").filter { it.isNotBlank() }
+            if (empleadas.isEmpty()) continue
+            // Se usa el % guardado al cerrar; si es una cita vieja sin ese dato, el del catálogo
+            val porcentaje = if (cita.porcentajeComision > 0) cita.porcentajeComision
+            else porcentajeDeCita(cita, servicios)
+            val parte = cita.precioFinal / empleadas.size
+            for (nombre in empleadas) {
+                ventas[nombre] = (ventas[nombre] ?: 0.0) + parte
+                comision[nombre] = (comision[nombre] ?: 0.0) + parte * porcentaje
+                propinas[nombre] = (propinas[nombre] ?: 0.0) + cita.propina / empleadas.size
+                atendidas[nombre] = (atendidas[nombre] ?: 0) + 1
+            }
+        }
+
+        return ventas.keys.sorted().map { nombre ->
+            Comision(
+                nombre = nombre,
+                citasAtendidas = atendidas[nombre] ?: 0,
+                ventas = ventas[nombre] ?: 0.0,
+                comision = comision[nombre] ?: 0.0,
+                propinas = propinas[nombre] ?: 0.0
+            )
+        }
+    }
+
+    // Promedio del % de comisión de los servicios de la cita; si no se encuentra ninguno, 30%
+    private fun porcentajeDeCita(cita: Cita, servicios: List<Servicio>): Double {
+        val porcentajes = cita.servicio.split(", ").mapNotNull { nombre ->
+            servicios.firstOrNull { it.nombre == nombre }?.porcentajeComision
+        }
+        return if (porcentajes.isEmpty()) 0.30 else porcentajes.average()
     }
 
     // Suma la duración de los servicios de la cita; si no se encuentra uno, cuenta 60 min

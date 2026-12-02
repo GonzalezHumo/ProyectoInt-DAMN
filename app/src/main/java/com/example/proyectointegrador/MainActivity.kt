@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
                         // La cita que se va a cerrar viene de la variable del ViewModel
                         viewModel.citaEnEdicion?.let { cita ->
                             CierreScreen(cita) { citaCerrada ->
-                                viewModel.actualizar(citaCerrada)
+                                viewModel.cerrar(citaCerrada)
                                 navController.popBackStack()
                             }
                         }
@@ -127,9 +127,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     composable("comisiones") {
-                        // Se toma la lista actual de citas para calcular las comisiones
-                        val citas by viewModel.citas.collectAsState(initial = emptyList())
-                        ComisionesScreen(citas) { navController.popBackStack() }
+                        // Las comisiones llegan ya calculadas desde el repositorio
+                        val comisiones by viewModel.comisiones.collectAsState(initial = emptyList())
+                        ComisionesScreen(comisiones) { navController.popBackStack() }
                     }
                     composable("productos") {
                         ProductosScreen(

@@ -17,6 +17,9 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
 
     val citas = repository.citas
 
+    // Comisiones ya calculadas por el repositorio
+    val comisiones = repository.comisiones
+
     // Guarda la cita nueva o editada. Si hay empalme, no se guarda y se avisa con el mensaje.
     fun guardar(cita: Cita, onGuardada: () -> Unit, onEmpalme: (String) -> Unit) {
         viewModelScope.launch {
@@ -40,8 +43,12 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
     // Cita que se está editando; null significa que el formulario es para una cita nueva
     var citaEnEdicion by mutableStateOf<Cita?>(null)
 
-    // Para cerrar una cita (no revisa empalmes)
     fun actualizar(cita: Cita) {
         viewModelScope.launch { repository.actualizar(cita) }
+    }
+
+    // Cierra la cita guardando el % de comisión del momento
+    fun cerrar(cita: Cita) {
+        viewModelScope.launch { repository.cerrar(cita) }
     }
 }
