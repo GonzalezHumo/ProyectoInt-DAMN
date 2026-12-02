@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material3.Button
@@ -61,7 +62,8 @@ fun ListaScreen(
     onComprobante: () -> Unit,
     onComisiones: () -> Unit,
     onProductos: () -> Unit,
-    onCatalogo: () -> Unit
+    onCatalogo: () -> Unit,
+    onClientas: () -> Unit
 ) {
     // Cada vez que Room cambia, esta lista se actualiza sola
     val citas by viewModel.citas.collectAsState(initial = emptyList())
@@ -82,6 +84,9 @@ fun ListaScreen(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 ),
                 actions = {
+                    IconButton(onClick = onClientas) {
+                        Icon(Icons.Default.Person, contentDescription = "Clientas")
+                    }
                     IconButton(onClick = onCatalogo) {
                         Icon(Icons.Default.People, contentDescription = "Catálogo")
                     }

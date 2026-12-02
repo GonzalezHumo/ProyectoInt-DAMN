@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
+import com.example.proyectointegrador.data.Clienta
 import com.example.proyectointegrador.data.Empleada
 import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.data.Servicio
@@ -41,6 +42,7 @@ fun FormularioScreen(
     citaEnEdicion: Cita?,
     empleadas: List<Empleada>,      // vienen de la tabla empleadas (solo activas)
     servicios: List<Servicio>,      // vienen de la tabla servicios (solo activos)
+    clientas: List<Clienta>,        // clientas registradas, para no volver a escribir sus datos
     onGuardar: (Cita) -> Unit
 ) {
     val context = LocalContext.current
@@ -58,6 +60,7 @@ fun FormularioScreen(
     }
 
     // Si hay una cita en edición, los campos arrancan con sus datos; si no, vacíos
+    var clientaElegida by remember { mutableStateOf("") }
     var nombre by remember { mutableStateOf(citaEnEdicion?.nombreClienta ?: "") }
     var celular by remember { mutableStateOf(citaEnEdicion?.celular ?: "") }
     var serviciosElegidos by remember {
@@ -90,6 +93,24 @@ fun FormularioScreen(
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            // Al elegir una clienta registrada se llenan su nombre y celular.
+            // Si es nueva, se escriben y se registra sola al guardar la cita.
+            if (clientas.isNotEmpty()) {
+                CustomSpinner(
+                    etiqueta = "Clienta registrada (opcional)",
+                    opciones = clientas.map { "${it.nombre} - ${it.celular}" },
+                    seleccionado = clientaElegida,
+                    onSeleccion = { opcion ->
+                        clientaElegida = opcion
+                        clientas.firstOrNull { "${it.nombre} - ${it.celular}" == opcion }?.let {
+                            nombre = it.nombre
+                            celular = it.celular
+                        }
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it },

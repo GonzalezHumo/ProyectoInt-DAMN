@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class],
-    version = 5,
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class],
+    version = 6,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -19,6 +19,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun productoDao(): ProductoDao
     abstract fun empleadaDao(): EmpleadaDao
     abstract fun servicioDao(): ServicioDao
+    abstract fun clientaDao(): ClientaDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -33,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -47,6 +48,24 @@ abstract class AppDatabase : RoomDatabase() {
     private object MIGRACION_4_5 : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE citas ADD COLUMN porcentajeComision REAL NOT NULL DEFAULT 0")
+        }
+    }
+
+    // Versión 5 -> 6: tabla de clientas y su id en cada cita.
+    // Con las citas que ya existían se crea una clienta por cada celular.
+    private object MIGRACION_5_6 : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `clientas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`nombre` TEXT NOT NULL, `celular` TEXT NOT NULL, `notas` TEXT NOT NULL, `fechaAlta` TEXT NOT NULL)"
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_clientas_celular` ON `clientas` (`celular`)")
+            db.execSQL("ALTER TABLE citas ADD COLUMN clientaId INTEGER")
+            db.execSQL(
+                "INSERT OR IGNORE INTO clientas (nombre, celular, notas, fechaAlta) " +
+                        "SELECT nombreClienta, TRIM(celular), '', MIN(fecha) FROM citas GROUP BY TRIM(celular)"
+            )
+            db.execSQL("UPDATE citas SET clientaId = (SELECT id FROM clientas WHERE clientas.celular = TRIM(citas.celular))")
         }
     }
 

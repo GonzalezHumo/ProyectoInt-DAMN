@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
 
 class CitaViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
-    private val repository = CitaRepository(db.citaDao(), db.servicioDao())
+    private val repository = CitaRepository(db.citaDao(), db.servicioDao(), db.clientaDao())
 
     val citas = repository.citas
 

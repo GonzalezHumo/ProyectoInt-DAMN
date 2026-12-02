@@ -3,10 +3,14 @@ package com.example.proyectointegrador.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class CitaRepository(
     private val dao: CitaDao,
-    private val servicioDao: ServicioDao   // para saber cuánto dura cada servicio
+    private val servicioDao: ServicioDao,  // para saber cuánto dura cada servicio
+    private val clientaDao: ClientaDao     // para ligar cada cita con su clienta
 ) {
     val citas: Flow<List<Cita>> = dao.obtenerTodas()
 
@@ -21,8 +25,19 @@ class CitaRepository(
     suspend fun guardar(cita: Cita): String? {
         val empalme = buscarEmpalme(cita)
         if (empalme != null) return empalme
-        if (cita.id == 0) dao.insertar(cita) else dao.actualizar(cita)
+        val conClienta = cita.copy(clientaId = idDeClienta(cita))
+        if (cita.id == 0) dao.insertar(conClienta) else dao.actualizar(conClienta)
         return null
+    }
+
+    // Busca a la clienta por su celular; si todavía no existe, la registra
+    private suspend fun idDeClienta(cita: Cita): Int {
+        val celular = cita.celular.trim()
+        clientaDao.buscarPorCelular(celular)?.let { return it.id }
+        val hoy = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+        return clientaDao.insertar(
+            Clienta(nombre = cita.nombreClienta.trim(), celular = celular, fechaAlta = hoy)
+        ).toInt()
     }
 
     suspend fun eliminar(cita: Cita) = dao.eliminar(cita)

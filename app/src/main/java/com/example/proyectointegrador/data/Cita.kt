@@ -22,7 +22,8 @@ data class Cita(
     // Se guarda para que cambiar el catálogo después no cambie comisiones ya pagadas.
     // 0 significa que la cita todavía no se ha cerrado.
     @ColumnInfo(defaultValue = "0")
-    val porcentajeComision: Double = 0.0
+    val porcentajeComision: Double = 0.0,
+    val clientaId: Int? = null      // clienta registrada (RF08); se asigna al guardar
 ) {
     // Lo que ya pagó por adelantado; si no dejó anticipo es 0
     fun descuentoAnticipo(): Double = if (anticipo) montoAnticipo else 0.0

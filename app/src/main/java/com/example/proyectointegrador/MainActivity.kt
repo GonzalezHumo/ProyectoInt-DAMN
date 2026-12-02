@@ -8,10 +8,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.presentation.CierreScreen
+import com.example.proyectointegrador.presentation.ClientaDetalleScreen
+import com.example.proyectointegrador.presentation.ClientasScreen
 import com.example.proyectointegrador.presentation.ComprobanteScreen
 import com.example.proyectointegrador.presentation.FormularioScreen
 import com.example.proyectointegrador.presentation.ListaScreen
@@ -23,8 +27,10 @@ import com.example.proyectointegrador.presentation.CatalogoScreen
 import com.example.proyectointegrador.presentation.EmpleadaFormScreen
 import com.example.proyectointegrador.presentation.ServicioFormScreen
 import com.example.proyectointegrador.ui.theme.ProyectoIntegradorTheme
+import kotlinx.coroutines.flow.flowOf
 import com.example.proyectointegrador.viewmodel.CatalogoViewModel
 import com.example.proyectointegrador.viewmodel.CitaViewModel
+import com.example.proyectointegrador.viewmodel.ClientaViewModel
 import com.example.proyectointegrador.viewmodel.ProductoViewModel
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<CitaViewModel>()
     private val productoViewModel by viewModels<ProductoViewModel>()
     private val catalogoViewModel by viewModels<CatalogoViewModel>()
+    private val clientaViewModel by viewModels<ClientaViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,7 +60,45 @@ class MainActivity : ComponentActivity() {
                             onComprobante = { navController.navigate("comprobante") },
                             onComisiones = { navController.navigate("comisiones") },
                             onProductos = { navController.navigate("productos") },
-                            onCatalogo = { navController.navigate("catalogo") }
+                            onCatalogo = { navController.navigate("catalogo") },
+                            onClientas = { navController.navigate("clientas") }
+                        )
+                    }
+                    composable("clientas") {
+                        val clientas by clientaViewModel.clientas.collectAsState(initial = emptyList())
+                        ClientasScreen(
+                            clientas = clientas,
+                            onNueva = {
+                                clientaViewModel.clientaSeleccionada = null
+                                navController.navigate("clienta_detalle")
+                            },
+                            onAbrir = { clienta ->
+                                clientaViewModel.clientaSeleccionada = clienta
+                                navController.navigate("clienta_detalle")
+                            },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    }
+                    composable("clienta_detalle") {
+                        val clienta = clientaViewModel.clientaSeleccionada
+                        // remember evita crear una consulta nueva en cada recomposición
+                        val historialFlow = remember(clienta?.id) {
+                            if (clienta == null) flowOf(emptyList<Cita>()) else clientaViewModel.historial(clienta.id)
+                        }
+                        val historial by historialFlow.collectAsState(initial = emptyList())
+                        ClientaDetalleScreen(
+                            clienta = clienta,
+                            historial = historial,
+                            onGuardar = { datos ->
+                                clientaViewModel.guardar(
+                                    datos,
+                                    onListo = { navController.popBackStack() },
+                                    onError = { mensaje ->
+                                        Toast.makeText(applicationContext, mensaje, Toast.LENGTH_LONG).show()
+                                    }
+                                )
+                            },
+                            onVolver = { navController.popBackStack() }
                         )
                     }
                     composable("catalogo") {
@@ -97,10 +142,12 @@ class MainActivity : ComponentActivity() {
                         // Empleadas y servicios vienen de la base de datos
                         val empleadas by catalogoViewModel.empleadasActivas.collectAsState(initial = emptyList())
                         val servicios by catalogoViewModel.serviciosActivos.collectAsState(initial = emptyList())
+                        val clientas by clientaViewModel.clientas.collectAsState(initial = emptyList())
                         FormularioScreen(
                             citaEnEdicion = viewModel.citaEnEdicion,
                             empleadas = empleadas,
-                            servicios = servicios
+                            servicios = servicios,
+                            clientas = clientas
                         ) { cita ->
                             // El repositorio revisa empalmes antes de guardar
                             viewModel.guardar(

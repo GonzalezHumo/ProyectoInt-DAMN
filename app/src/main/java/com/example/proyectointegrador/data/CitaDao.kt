@@ -17,6 +17,10 @@ interface CitaDao {
     @Query("SELECT * FROM citas WHERE fecha = :fecha AND estatus NOT IN ('Cancelada', 'No se presentó')")
     suspend fun citasDelDia(fecha: String): List<Cita>
 
+    // Historial de una clienta, de la más reciente a la más antigua
+    @Query("SELECT * FROM citas WHERE clientaId = :clientaId ORDER BY substr(fecha, 7, 4) DESC, substr(fecha, 4, 2) DESC, substr(fecha, 1, 2) DESC, hora DESC")
+    fun citasDeClienta(clientaId: Int): Flow<List<Cita>>
+
     @Insert
     suspend fun insertar(cita: Cita)
 
