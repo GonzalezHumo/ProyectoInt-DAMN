@@ -189,26 +189,30 @@ fun CitaItem(
                 Text("Atiende: ${cita.estilista}")
                 Text("Celular: ${cita.celular}")
 
-                // Al tocar el estatus se abre el menú para cambiarlo
-                Box {
-                    Text(
-                        "Estatus: ${cita.estatus} (toca para cambiar)",
-                        modifier = Modifier.clickable { menuEstatus = true }
-                    )
-                    DropdownMenu(
-                        expanded = menuEstatus,
-                        onDismissRequest = { menuEstatus = false }
-                    ) {
-                        estatusOpciones.forEach { opcion ->
-                            DropdownMenuItem(
-                                text = { Text(opcion) },
-                                onClick = {
-                                    onCambiarEstatus(opcion)
-                                    menuEstatus = false
-                                }
-                            )
+                // Solo una cita abierta puede cambiar de estatus; Finalizada se pone al cerrarla
+                if (EstatusCita.estaAbierta(cita.estatus)) {
+                    Box {
+                        Text(
+                            "Estatus: ${cita.estatus} (toca para cambiar)",
+                            modifier = Modifier.clickable { menuEstatus = true }
+                        )
+                        DropdownMenu(
+                            expanded = menuEstatus,
+                            onDismissRequest = { menuEstatus = false }
+                        ) {
+                            EstatusCita.manuales.forEach { opcion ->
+                                DropdownMenuItem(
+                                    text = { Text(opcion) },
+                                    onClick = {
+                                        onCambiarEstatus(opcion)
+                                        menuEstatus = false
+                                    }
+                                )
+                            }
                         }
                     }
+                } else {
+                    Text("Estatus: ${cita.estatus}")
                 }
 
                 // Resumen de cobro: solo cuando la cita ya está finalizada
@@ -233,7 +237,7 @@ fun CitaItem(
                 }
 
                 // Solo se puede cerrar una cita que sigue abierta
-                if (cita.estatus != EstatusCita.FINALIZADA.texto && cita.estatus != EstatusCita.CANCELADA.texto) {
+                if (EstatusCita.estaAbierta(cita.estatus)) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Button(onClick = onCerrar) {
                         Text("Cerrar cita")

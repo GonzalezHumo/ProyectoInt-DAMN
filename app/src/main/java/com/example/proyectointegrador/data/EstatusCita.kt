@@ -7,5 +7,14 @@ enum class EstatusCita(val texto: String) {
     EN_ATENCION("En atención"),
     FINALIZADA("Finalizada"),
     CANCELADA("Cancelada"),
-    NO_SE_PRESENTO("No se presentó")
+    NO_SE_PRESENTO("No se presentó");
+
+    companion object {
+        // Los que se pueden elegir en el menú; Finalizada solo se pone al cerrar la cita
+        val manuales = entries.filter { it != FINALIZADA }.map { it.texto }
+
+        // Una cita abierta todavía se puede cambiar de estatus o cerrar
+        fun estaAbierta(estatus: String) =
+            estatus == PENDIENTE.texto || estatus == CONFIRMADA.texto || estatus == EN_ATENCION.texto
+    }
 }
