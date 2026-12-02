@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
+import com.example.proyectointegrador.data.EstatusCita
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +93,7 @@ fun CierreScreen(cita: Cita, onConfirmar: (Cita) -> Unit) {
                             cita.copy(
                                 precioFinal = precioNumero,
                                 propina = propinaNumero,
-                                estatus = "Finalizada"
+                                estatus = EstatusCita.FINALIZADA.texto
                             )
                         )
                     }

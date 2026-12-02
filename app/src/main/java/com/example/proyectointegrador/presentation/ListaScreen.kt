@@ -45,9 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
+import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.viewmodel.CitaViewModel
 
-private val estatusOpciones = listOf("Pendiente", "Confirmada", "Finalizada", "Cancelada")
+// Los estatus salen del enum EstatusCita; así se escriben en un solo lugar
+private val estatusOpciones = EstatusCita.entries.map { it.texto }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,7 +104,7 @@ fun ListaScreen(
                         )
                         estatusOpciones.forEach { opcion ->
                             DropdownMenuItem(
-                                text = { Text("Ver ${opcion.lowercase()}s") },
+                                text = { Text("Ver: $opcion") },
                                 onClick = { filtro = opcion; menuFiltro = false }
                             )
                         }
@@ -210,7 +212,7 @@ fun CitaItem(
                 }
 
                 // Resumen de cobro: solo cuando la cita ya está finalizada
-                if (cita.estatus == "Finalizada") {
+                if (cita.estatus == EstatusCita.FINALIZADA.texto) {
                     val descuento = cita.descuentoAnticipo()
                     val total = cita.totalACobrar()
 
@@ -231,7 +233,7 @@ fun CitaItem(
                 }
 
                 // Solo se puede cerrar una cita que sigue abierta
-                if (cita.estatus != "Finalizada" && cita.estatus != "Cancelada") {
+                if (cita.estatus != EstatusCita.FINALIZADA.texto && cita.estatus != EstatusCita.CANCELADA.texto) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Button(onClick = onCerrar) {
                         Text("Cerrar cita")

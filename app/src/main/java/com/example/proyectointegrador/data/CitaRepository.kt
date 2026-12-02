@@ -69,7 +69,7 @@ class CitaRepository(
         val propinas = mutableMapOf<String, Double>()
         val atendidas = mutableMapOf<String, Int>()
 
-        for (cita in citas.filter { it.estatus == "Finalizada" }) {
+        for (cita in citas.filter { it.estatus == EstatusCita.FINALIZADA.texto }) {
             val empleadas = cita.estilista.split(", ").filter { it.isNotBlank() }
             if (empleadas.isEmpty()) continue
             // Se usa el % guardado al cerrar; si es una cita vieja sin ese dato, el del catálogo

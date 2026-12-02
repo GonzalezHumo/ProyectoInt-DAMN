@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.data.Empleada
+import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.data.Servicio
 
 // Horarios cada media hora, de 09:00 a 19:30
@@ -166,7 +167,7 @@ fun FormularioScreen(
                         anticipo && montoNumero == null -> Toast.makeText(context, "Escribe un monto válido", Toast.LENGTH_SHORT).show()
                         else -> onGuardar(
                             Cita(
-                                // Si se edita, se conservan el id, el estatus y el precio final
+                                // Si se edita, se conservan el id, el estatus, el precio final y el % de comisión
                                 id = citaEnEdicion?.id ?: 0,
                                 nombreClienta = nombre,
                                 celular = celular,
@@ -176,9 +177,10 @@ fun FormularioScreen(
                                 hora = hora,
                                 anticipo = anticipo,
                                 montoAnticipo = if (anticipo) montoNumero ?: 0.0 else 0.0,
-                                estatus = citaEnEdicion?.estatus ?: "Pendiente",
+                                estatus = citaEnEdicion?.estatus ?: EstatusCita.PENDIENTE.texto,
                                 precioFinal = citaEnEdicion?.precioFinal ?: 0.0,
-                                propina = citaEnEdicion?.propina ?: 0.0
+                                propina = citaEnEdicion?.propina ?: 0.0,
+                                porcentajeComision = citaEnEdicion?.porcentajeComision ?: 0.0
                             )
                         )
                     }

@@ -15,7 +15,7 @@ data class Cita(
     val hora: String,
     val anticipo: Boolean = false,
     val montoAnticipo: Double = 0.0,
-    val estatus: String = "Pendiente",
+    val estatus: String = EstatusCita.PENDIENTE.texto,
     val precioFinal: Double = 0.0,
     val propina: Double = 0.0,      // se captura al cerrar la cita
     // % de comisión que tenía el servicio al cerrar la cita (0.40 = 40%).

@@ -25,9 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.proyectointegrador.data.CategoriaProducto
 import com.example.proyectointegrador.data.Producto
 
-private val categorias = listOf("Shampoo/Acondicionador", "Accesorio", "Snack")
+// Las categorías salen del enum CategoriaProducto
+private val categorias = CategoriaProducto.entries.map { it.texto }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
