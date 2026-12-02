@@ -35,6 +35,7 @@ fun CierreScreen(cita: Cita, onConfirmar: (Cita) -> Unit) {
     var precio by remember {
         mutableStateOf(if (cita.precioFinal > 0) cita.precioFinal.toString() else "")
     }
+    var nota by remember { mutableStateOf(cita.nota) }
     var propina by remember {
         mutableStateOf(if (cita.propina > 0) cita.propina.toString() else "")
     }
@@ -60,7 +61,7 @@ fun CierreScreen(cita: Cita, onConfirmar: (Cita) -> Unit) {
             Text("Servicios: ${cita.servicio}")
             Text("Atendió: ${cita.estilista}")
             if (cita.anticipo) {
-                Text("Anticipo recibido: $${cita.montoAnticipo}")
+                Text("Anticipo recibido: $${cita.montoAnticipo} el ${cita.fechaAnticipo}")
             }
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -75,6 +76,14 @@ fun CierreScreen(cita: Cita, onConfirmar: (Cita) -> Unit) {
                 value = propina,
                 onValueChange = { propina = it },
                 label = { Text("Propina (opcional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = nota,
+                onValueChange = { nota = it },
+                label = { Text("Nota de la visita (servicios realizados)") },
+                minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -93,6 +102,7 @@ fun CierreScreen(cita: Cita, onConfirmar: (Cita) -> Unit) {
                             cita.copy(
                                 precioFinal = precioNumero,
                                 propina = propinaNumero,
+                                nota = nota.trim(),
                                 estatus = EstatusCita.FINALIZADA.texto
                             )
                         )

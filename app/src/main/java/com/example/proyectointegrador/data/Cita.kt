@@ -23,7 +23,11 @@ data class Cita(
     // 0 significa que la cita todavía no se ha cerrado.
     @ColumnInfo(defaultValue = "0")
     val porcentajeComision: Double = 0.0,
-    val clientaId: Int? = null      // clienta registrada (RF08); se asigna al guardar
+    val clientaId: Int? = null,     // clienta registrada (RF08); se asigna al guardar
+    @ColumnInfo(defaultValue = "")
+    val fechaAnticipo: String = "", // dd/MM/yyyy; vacío si no dejó anticipo (RF02)
+    @ColumnInfo(defaultValue = "")
+    val nota: String = ""           // servicios realizados; se captura al cerrar (RF09)
 ) {
     // Lo que ya pagó por adelantado; si no dejó anticipo es 0
     fun descuentoAnticipo(): Double = if (anticipo) montoAnticipo else 0.0

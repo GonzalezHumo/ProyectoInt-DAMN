@@ -57,11 +57,14 @@ fun ComprobanteScreen(cita: Cita, onVolver: () -> Unit) {
                     Text("Clienta: ${cita.nombreClienta}")
                     Text("Servicios: ${cita.servicio}")
                     Text("Atendió: ${cita.estilista}")
+                    if (cita.nota.isNotBlank()) {
+                        Text("Nota: ${cita.nota}")
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text("Precio final: $${"%.2f".format(cita.precioFinal)}")
                     if (cita.anticipo) {
-                        Text("Anticipo descontado: -$${"%.2f".format(descuento)}")
+                        Text("Anticipo del ${cita.fechaAnticipo}: -$${"%.2f".format(descuento)}")
                     }
                     Text("Propina: $${"%.2f".format(cita.propina)}")
                     Spacer(modifier = Modifier.height(8.dp))

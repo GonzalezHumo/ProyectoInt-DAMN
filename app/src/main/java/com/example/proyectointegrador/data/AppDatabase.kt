@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class],
-    version = 6,
+    version = 7,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -66,6 +66,16 @@ abstract class AppDatabase : RoomDatabase() {
                         "SELECT nombreClienta, TRIM(celular), '', MIN(fecha) FROM citas GROUP BY TRIM(celular)"
             )
             db.execSQL("UPDATE citas SET clientaId = (SELECT id FROM clientas WHERE clientas.celular = TRIM(citas.celular))")
+        }
+    }
+
+    // Versión 6 -> 7: fecha del anticipo y nota de la visita en las citas.
+    // A las citas que ya tenían anticipo se les pone la fecha de la cita.
+    private object MIGRACION_6_7 : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE citas ADD COLUMN fechaAnticipo TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE citas ADD COLUMN nota TEXT NOT NULL DEFAULT ''")
+            db.execSQL("UPDATE citas SET fechaAnticipo = fecha WHERE anticipo = 1")
         }
     }
 

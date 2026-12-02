@@ -30,6 +30,9 @@ import com.example.proyectointegrador.data.Clienta
 import com.example.proyectointegrador.data.Empleada
 import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.data.Servicio
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 // Horarios cada media hora, de 09:00 a 19:30
 private val horarios = (9..19).flatMap { h ->
@@ -72,6 +75,7 @@ fun FormularioScreen(
     var fecha by remember { mutableStateOf(citaEnEdicion?.fecha ?: "") }
     var hora by remember { mutableStateOf(citaEnEdicion?.hora ?: "") }
     var anticipo by remember { mutableStateOf(citaEnEdicion?.anticipo ?: false) }
+    var fechaAnticipo by remember { mutableStateOf(citaEnEdicion?.fechaAnticipo ?: "") }
     var monto by remember {
         mutableStateOf(if (citaEnEdicion != null && citaEnEdicion.anticipo) citaEnEdicion.montoAnticipo.toString() else "")
     }
@@ -163,7 +167,13 @@ fun FormularioScreen(
             CustomSwitch(
                 texto = "Dejó anticipo",
                 checked = anticipo,
-                onCheckedChange = { anticipo = it }
+                onCheckedChange = {
+                    anticipo = it
+                    // Por defecto el anticipo se deja hoy; se puede cambiar abajo
+                    if (it && fechaAnticipo.isBlank()) {
+                        fechaAnticipo = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+                    }
+                }
             )
             if (anticipo) {
                 OutlinedTextField(
@@ -171,6 +181,12 @@ fun FormularioScreen(
                     onValueChange = { monto = it },
                     label = { Text("Monto del anticipo") },
                     modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Fecha del anticipo: $fechaAnticipo")
+                CustomDatePicker(
+                    fecha = fechaAnticipo,
+                    onFechaSeleccionada = { fechaAnticipo = it }
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -186,6 +202,7 @@ fun FormularioScreen(
                         fecha.isBlank() -> Toast.makeText(context, "Elige la fecha", Toast.LENGTH_SHORT).show()
                         hora.isBlank() -> Toast.makeText(context, "Elige la hora", Toast.LENGTH_SHORT).show()
                         anticipo && montoNumero == null -> Toast.makeText(context, "Escribe un monto válido", Toast.LENGTH_SHORT).show()
+                        anticipo && fechaAnticipo.isBlank() -> Toast.makeText(context, "Elige la fecha del anticipo", Toast.LENGTH_SHORT).show()
                         else -> onGuardar(
                             Cita(
                                 // Si se edita, se conservan el id, el estatus, el precio final y el % de comisión
@@ -198,6 +215,8 @@ fun FormularioScreen(
                                 hora = hora,
                                 anticipo = anticipo,
                                 montoAnticipo = if (anticipo) montoNumero ?: 0.0 else 0.0,
+                                fechaAnticipo = if (anticipo) fechaAnticipo else "",
+                                nota = citaEnEdicion?.nota ?: "",
                                 estatus = citaEnEdicion?.estatus ?: EstatusCita.PENDIENTE.texto,
                                 precioFinal = citaEnEdicion?.precioFinal ?: 0.0,
                                 propina = citaEnEdicion?.propina ?: 0.0,

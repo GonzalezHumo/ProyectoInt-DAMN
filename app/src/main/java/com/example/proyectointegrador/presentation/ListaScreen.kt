@@ -226,9 +226,12 @@ fun CitaItem(
                     val total = cita.totalACobrar()
 
                     Spacer(modifier = Modifier.height(4.dp))
+                    if (cita.nota.isNotBlank()) {
+                        Text("Nota: ${cita.nota}")
+                    }
                     Text("Precio final: $${"%.2f".format(cita.precioFinal)}")
                     if (cita.anticipo) {
-                        Text("Anticipo descontado: -$${"%.2f".format(descuento)}")
+                        Text("Anticipo del ${cita.fechaAnticipo}: -$${"%.2f".format(descuento)}")
                     }
                     Text("Propina: $${"%.2f".format(cita.propina)}")
                     Text(
