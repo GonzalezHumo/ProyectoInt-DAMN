@@ -30,6 +30,8 @@ import com.example.proyectointegrador.presentation.ReprogramarScreen
 import com.example.proyectointegrador.presentation.ComisionesScreen
 import com.example.proyectointegrador.presentation.CatalogoScreen
 import com.example.proyectointegrador.presentation.EmpleadaFormScreen
+import com.example.proyectointegrador.presentation.EstacionFormScreen
+import com.example.proyectointegrador.presentation.EstacionesScreen
 import com.example.proyectointegrador.presentation.ServicioFormScreen
 import com.example.proyectointegrador.ui.theme.ProyectoIntegradorTheme
 import kotlinx.coroutines.flow.flowOf
@@ -56,8 +58,10 @@ class MainActivity : ComponentActivity() {
 
                 NavHost(navController = navController, startDestination = "lista") {
                     composable("lista") {
+                        val estaciones by catalogoViewModel.todasLasEstaciones.collectAsState(initial = emptyList())
                         ListaScreen(
                             viewModel = viewModel,
+                            estaciones = estaciones,
                             onAgregar = {
                                 viewModel.citaEnEdicion = null   // cita nueva: formulario vacío
                                 navController.navigate("formulario")
@@ -146,9 +150,20 @@ class MainActivity : ComponentActivity() {
                     composable("catalogo") {
                         val empleadas by catalogoViewModel.todasLasEmpleadas.collectAsState(initial = emptyList())
                         val servicios by catalogoViewModel.todosLosServicios.collectAsState(initial = emptyList())
+                        val estaciones by catalogoViewModel.todasLasEstaciones.collectAsState(initial = emptyList())
                         CatalogoScreen(
                             empleadas = empleadas,
                             servicios = servicios,
+                            estaciones = estaciones,
+                            onNuevaEstacion = {
+                                catalogoViewModel.estacionEnEdicion = null
+                                navController.navigate("estacion_form")
+                            },
+                            onEditarEstacion = { estacion ->
+                                catalogoViewModel.estacionEnEdicion = estacion
+                                navController.navigate("estacion_form")
+                            },
+                            onVerOcupacion = { navController.navigate("estaciones") },
                             onNuevaEmpleada = {
                                 catalogoViewModel.empleadaEnEdicion = null
                                 navController.navigate("empleada_form")
@@ -174,6 +189,18 @@ class MainActivity : ComponentActivity() {
                             navController.popBackStack()
                         }
                     }
+                    composable("estacion_form") {
+                        EstacionFormScreen(catalogoViewModel.estacionEnEdicion) { estacion ->
+                            catalogoViewModel.guardarEstacion(estacion)
+                            navController.popBackStack()
+                        }
+                    }
+                    composable("estaciones") {
+                        EstacionesScreen(
+                            consultar = { fecha, hora -> viewModel.ocupacionEstaciones(fecha, hora) },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    }
                     composable("servicio_form") {
                         ServicioFormScreen(catalogoViewModel.servicioEnEdicion) { servicio ->
                             catalogoViewModel.guardarServicio(servicio)
@@ -185,6 +212,7 @@ class MainActivity : ComponentActivity() {
                         val empleadas by catalogoViewModel.empleadasActivas.collectAsState(initial = emptyList())
                         val servicios by catalogoViewModel.serviciosActivos.collectAsState(initial = emptyList())
                         val clientas by clientaViewModel.clientas.collectAsState(initial = emptyList())
+                        val estaciones by catalogoViewModel.estacionesActivas.collectAsState(initial = emptyList())
                         // El aviso de empalme se muestra dentro del formulario
                         var mensajeError by remember { mutableStateOf<String?>(null) }
                         var guardando by remember { mutableStateOf(false) }
@@ -193,6 +221,7 @@ class MainActivity : ComponentActivity() {
                             empleadas = empleadas,
                             servicios = servicios,
                             clientas = clientas,
+                            estaciones = estaciones,
                             mensajeError = mensajeError,
                             guardando = guardando
                         ) { cita ->

@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class],
-    version = 9,
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class],
+    version = 10,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -21,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun servicioDao(): ServicioDao
     abstract fun clientaDao(): ClientaDao
     abstract fun bitacoraDao(): BitacoraDao
+    abstract fun estacionDao(): EstacionDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -35,7 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -98,6 +99,18 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 
+    // Versión 9 -> 10: estaciones de trabajo y la estación de cada cita
+    private object MIGRACION_9_10 : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `estaciones` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`nombre` TEXT NOT NULL, `modulo` TEXT NOT NULL, `activa` INTEGER NOT NULL)"
+            )
+            db.execSQL("ALTER TABLE citas ADD COLUMN estacionId INTEGER")
+            insertarEstaciones(db)
+        }
+    }
+
     // Al crear la base por primera vez se cargan las empleadas y servicios
     // que antes estaban escritos en FormularioScreen.
     private object DatosIniciales : RoomDatabase.Callback() {
@@ -145,6 +158,24 @@ abstract class AppDatabase : RoomDatabase() {
                     arrayOf<Any?>(nombre, modulo)
                 )
             }
+            insertarEstaciones(db)
         }
+    }
+}
+
+// Estaciones con las que arranca el salón; se cambian desde el catálogo
+private fun insertarEstaciones(db: SupportSQLiteDatabase) {
+    val estaciones = listOf(
+        "Silla de cabello 1" to "CABELLO",
+        "Silla de cabello 2" to "CABELLO",
+        "Mesa de uñas" to "UNAS",
+        "Cabina de maquillaje" to "MAQUILLAJE",
+        "Cabina de tratamientos" to "TRATAMIENTOS"
+    )
+    estaciones.forEach { (nombre, modulo) ->
+        db.execSQL(
+            "INSERT INTO estaciones (nombre, modulo, activa) VALUES (?, ?, 1)",
+            arrayOf<Any?>(nombre, modulo)
+        )
     }
 }

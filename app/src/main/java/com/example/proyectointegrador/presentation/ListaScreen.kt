@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
+import com.example.proyectointegrador.data.Estacion
 import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.viewmodel.CitaViewModel
 
@@ -60,6 +61,7 @@ private val estatusOpciones = EstatusCita.entries.map { it.texto }
 @Composable
 fun ListaScreen(
     viewModel: CitaViewModel,
+    estaciones: List<Estacion>,     // para mostrar el nombre de la estación de cada cita
     onAgregar: () -> Unit,
     onEditar: () -> Unit,
     onCerrar: () -> Unit,
@@ -153,6 +155,7 @@ fun ListaScreen(
                 items(citasVisibles, key = { it.id }) { cita ->
                     CitaItem(
                         cita = cita,
+                        nombreEstacion = estaciones.firstOrNull { it.id == cita.estacionId }?.nombre,
                         onCambiarEstatus = { viewModel.cambiarEstatus(cita, it) },
                         onEditar = {
                             viewModel.citaEnEdicion = cita
@@ -181,6 +184,7 @@ fun ListaScreen(
 @Composable
 fun CitaItem(
     cita: Cita,
+    nombreEstacion: String?,
     onCambiarEstatus: (String) -> Unit,
     onEditar: () -> Unit,
     onCerrar: () -> Unit,
@@ -216,6 +220,9 @@ fun CitaItem(
             Spacer(modifier = Modifier.height(4.dp))
             Text("Servicios: ${cita.servicio}")
             Text("Atiende: ${cita.estilista}")
+            if (nombreEstacion != null) {
+                Text("Estación: $nombreEstacion")
+            }
             Text("Celular: ${cita.celular}")
 
             // Solo una cita abierta puede cambiar de estatus; Finalizada se pone al cerrarla

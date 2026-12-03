@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.data.Clienta
 import com.example.proyectointegrador.data.Empleada
+import com.example.proyectointegrador.data.Estacion
 import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.data.Servicio
 import java.text.SimpleDateFormat
@@ -47,6 +48,7 @@ fun FormularioScreen(
     empleadas: List<Empleada>,      // vienen de la tabla empleadas (solo activas)
     servicios: List<Servicio>,      // vienen de la tabla servicios (solo activos)
     clientas: List<Clienta>,        // clientas registradas, para no volver a escribir sus datos
+    estaciones: List<Estacion>,     // estaciones activas
     mensajeError: String?,          // empalme que regresó el repositorio
     guardando: Boolean,             // evita guardar dos veces con un doble toque
     onGuardar: (Cita) -> Unit
@@ -67,6 +69,13 @@ fun FormularioScreen(
 
     // Si hay una cita en edición, los campos arrancan con sus datos; si no, vacíos
     var clientaElegida by remember { mutableStateOf("") }
+    var estacionId by remember { mutableStateOf(citaEnEdicion?.estacionId) }
+
+    // Estaciones del módulo de los servicios elegidos; si no hay servicio, todas
+    fun estacionesDisponibles(elegidos: List<String>): List<Estacion> {
+        val modulos = servicios.filter { it.nombre in elegidos }.map { it.modulo }.toSet()
+        return estaciones.filter { modulos.isEmpty() || it.modulo in modulos }
+    }
     var nombre by remember { mutableStateOf(citaEnEdicion?.nombreClienta ?: "") }
     var celular by remember { mutableStateOf(citaEnEdicion?.celular ?: "") }
     var serviciosElegidos by remember {
@@ -139,8 +148,9 @@ fun FormularioScreen(
                 seleccionados = serviciosElegidos,
                 onCambio = { nuevos ->
                     serviciosElegidos = nuevos
-                    // Se quitan las empleadas que ya no corresponden a los servicios elegidos
+                    // Se quitan las empleadas y la estación que ya no corresponden a los servicios elegidos
                     empleadasElegidas = empleadasElegidas.filter { it in empleadasDisponibles(nuevos) }
+                    if (estacionesDisponibles(nuevos).none { it.id == estacionId }) estacionId = null
                 }
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -150,6 +160,16 @@ fun FormularioScreen(
                 opciones = empleadasDisponibles(serviciosElegidos),
                 seleccionados = empleadasElegidas,
                 onCambio = { empleadasElegidas = it }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            CustomSpinner(
+                etiqueta = "Estación",
+                opciones = estacionesDisponibles(serviciosElegidos).map { it.nombre },
+                seleccionado = estaciones.firstOrNull { it.id == estacionId }?.nombre ?: "",
+                onSeleccion = { nombreEstacion ->
+                    estacionId = estaciones.firstOrNull { it.nombre == nombreEstacion }?.id
+                }
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -208,6 +228,7 @@ fun FormularioScreen(
                         celular.isBlank() -> Toast.makeText(context, "Escribe el celular", Toast.LENGTH_SHORT).show()
                         serviciosElegidos.isEmpty() -> Toast.makeText(context, "Elige al menos un servicio", Toast.LENGTH_SHORT).show()
                         empleadasElegidas.isEmpty() -> Toast.makeText(context, "Elige quién atiende", Toast.LENGTH_SHORT).show()
+                        estaciones.isNotEmpty() && estacionId == null -> Toast.makeText(context, "Elige la estación", Toast.LENGTH_SHORT).show()
                         fecha.isBlank() -> Toast.makeText(context, "Elige la fecha", Toast.LENGTH_SHORT).show()
                         hora.isBlank() -> Toast.makeText(context, "Elige la hora", Toast.LENGTH_SHORT).show()
                         anticipo && montoNumero == null -> Toast.makeText(context, "Escribe un monto válido", Toast.LENGTH_SHORT).show()
@@ -231,7 +252,8 @@ fun FormularioScreen(
                                 propina = citaEnEdicion?.propina ?: 0.0,
                                 porcentajeComision = citaEnEdicion?.porcentajeComision ?: 0.0,
                                 clientaId = citaEnEdicion?.clientaId,
-                                motivoCancelacion = citaEnEdicion?.motivoCancelacion ?: ""
+                                motivoCancelacion = citaEnEdicion?.motivoCancelacion ?: "",
+                                estacionId = estacionId
                             )
                         )
                     }

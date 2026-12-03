@@ -6,8 +6,15 @@ import kotlinx.coroutines.flow.Flow
 class CatalogoRepository(
     private val empleadaDao: EmpleadaDao,
     private val servicioDao: ServicioDao,
-    private val bitacoraDao: BitacoraDao   // para guardar los cambios de precio
+    private val bitacoraDao: BitacoraDao,  // para guardar los cambios de precio
+    private val estacionDao: EstacionDao
 ) {
+    val estacionesActivas: Flow<List<Estacion>> = estacionDao.obtenerActivas()
+    val todasLasEstaciones: Flow<List<Estacion>> = estacionDao.obtenerTodas()
+
+    suspend fun guardarEstacion(estacion: Estacion) =
+        if (estacion.id == 0) estacionDao.insertar(estacion) else estacionDao.actualizar(estacion)
+
     val empleadasActivas: Flow<List<Empleada>> = empleadaDao.obtenerActivas()
     val todasLasEmpleadas: Flow<List<Empleada>> = empleadaDao.obtenerTodas()
 

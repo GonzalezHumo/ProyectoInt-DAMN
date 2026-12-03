@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
 
 class CitaViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
-    private val repository = CitaRepository(db.citaDao(), db.servicioDao(), db.clientaDao(), db.bitacoraDao())
+    private val repository = CitaRepository(db.citaDao(), db.servicioDao(), db.clientaDao(), db.bitacoraDao(), db.estacionDao())
 
     val citas = repository.citas
 
@@ -34,6 +34,8 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
             if (empalme == null) onListo() else onEmpalme(empalme)
         }
     }
+
+    suspend fun ocupacionEstaciones(fecha: String, hora: String) = repository.ocupacionEstaciones(fecha, hora)
 
     fun cancelar(cita: Cita, motivo: String) {
         viewModelScope.launch { repository.cancelar(cita, motivo) }

@@ -11,7 +11,8 @@ class CitaRepository(
     private val dao: CitaDao,
     private val servicioDao: ServicioDao,  // para saber cuánto dura cada servicio
     private val clientaDao: ClientaDao,    // para ligar cada cita con su clienta
-    private val bitacoraDao: BitacoraDao   // para guardar los movimientos importantes
+    private val bitacoraDao: BitacoraDao,  // para guardar los movimientos importantes
+    private val estacionDao: EstacionDao   // para revisar que la estación esté libre
 ) {
     val citas: Flow<List<Cita>> = dao.obtenerTodas()
 
@@ -115,6 +116,7 @@ class CitaRepository(
         val fin = inicio + duracion(cita, servicios)
         val empleadas = cita.estilista.split(", ")
 
+        val estacionId = cita.estacionId
         for (otra in dao.citasDelDia(cita.fecha)) {
             if (otra.id == cita.id) continue   // es la misma cita que se está editando
             val otraInicio = aMinutos(otra.hora)
@@ -125,8 +127,27 @@ class CitaRepository(
                 return "${ocupadas.joinToString(", ")} ya tiene cita el ${otra.fecha} " +
                         "de ${otra.hora} a ${aHora(otraFin)}"
             }
+            // Regla de negocio: una estación tampoco puede tener dos citas cruzadas
+            if (estacionId != null && otra.estacionId == estacionId && inicio < otraFin && otraInicio < fin) {
+                val nombre = estacionDao.obtenerPorId(estacionId)?.nombre ?: "La estación"
+                return "$nombre ya está ocupada el ${otra.fecha} de ${otra.hora} a ${aHora(otraFin)}"
+            }
         }
         return null
+    }
+
+    // Para cada estación activa, la cita que la ocupa en ese día y hora (o null si está libre)
+    suspend fun ocupacionEstaciones(fecha: String, hora: String): List<Pair<Estacion, Cita?>> {
+        val servicios = servicioDao.obtenerTodos().first()
+        val estaciones = estacionDao.obtenerActivas().first()
+        val citas = dao.citasDelDia(fecha)
+        val momento = aMinutos(hora)
+        return estaciones.map { estacion ->
+            estacion to citas.firstOrNull { c ->
+                val inicio = aMinutos(c.hora)
+                c.estacionId == estacion.id && inicio <= momento && momento < inicio + duracion(c, servicios)
+            }
+        }
     }
 
     // Regla de negocio de comisiones:

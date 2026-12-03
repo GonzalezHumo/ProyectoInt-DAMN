@@ -20,6 +20,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Empleada
+import com.example.proyectointegrador.data.Estacion
 import com.example.proyectointegrador.data.Servicio
 
 // Pantalla de administración del catálogo: empleadas y servicios (RF10)
@@ -43,13 +45,17 @@ import com.example.proyectointegrador.data.Servicio
 fun CatalogoScreen(
     empleadas: List<Empleada>,
     servicios: List<Servicio>,
+    estaciones: List<Estacion>,
     onNuevaEmpleada: () -> Unit,
     onEditarEmpleada: (Empleada) -> Unit,
     onNuevoServicio: () -> Unit,
     onEditarServicio: (Servicio) -> Unit,
+    onNuevaEstacion: () -> Unit,
+    onEditarEstacion: (Estacion) -> Unit,
+    onVerOcupacion: () -> Unit,
     onVolver: () -> Unit
 ) {
-    // 0 = pestaña Empleadas, 1 = pestaña Servicios. rememberSaveable la recuerda al regresar
+    // 0 = Empleadas, 1 = Servicios, 2 = Estaciones. rememberSaveable la recuerda al regresar
     var pestana by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
@@ -67,7 +73,13 @@ fun CatalogoScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = if (pestana == 0) onNuevaEmpleada else onNuevoServicio) {
+            FloatingActionButton(
+                onClick = when (pestana) {
+                    0 -> onNuevaEmpleada
+                    1 -> onNuevoServicio
+                    else -> onNuevaEstacion
+                }
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Agregar")
             }
         }
@@ -76,6 +88,7 @@ fun CatalogoScreen(
             TabRow(selectedTabIndex = pestana) {
                 Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Empleadas") })
                 Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Servicios") })
+                Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Estaciones") })
             }
 
             LazyColumn(
@@ -92,7 +105,7 @@ fun CatalogoScreen(
                             onClick = { onEditarEmpleada(empleada) }
                         )
                     }
-                } else {
+                } else if (pestana == 1) {
                     items(servicios, key = { it.id }) { servicio ->
                         FilaCatalogo(
                             titulo = servicio.nombre,
@@ -101,6 +114,20 @@ fun CatalogoScreen(
                                     " · comisión ${(servicio.porcentajeComision * 100).toInt()}%",
                             activo = servicio.activo,
                             onClick = { onEditarServicio(servicio) }
+                        )
+                    }
+                } else {
+                    item {
+                        OutlinedButton(onClick = onVerOcupacion, modifier = Modifier.fillMaxWidth()) {
+                            Text("Ver estaciones libres u ocupadas")
+                        }
+                    }
+                    items(estaciones, key = { it.id }) { estacion ->
+                        FilaCatalogo(
+                            titulo = estacion.nombre,
+                            detalle = estacion.modulo.nombre,
+                            activo = estacion.activa,
+                            onClick = { onEditarEstacion(estacion) }
                         )
                     }
                 }
