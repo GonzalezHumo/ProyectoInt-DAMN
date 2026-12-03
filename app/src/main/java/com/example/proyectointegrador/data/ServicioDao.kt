@@ -16,6 +16,9 @@ interface ServicioDao {
     @Query("SELECT * FROM servicios WHERE activo = 1 ORDER BY modulo, nombre")
     fun obtenerActivos(): Flow<List<Servicio>>
 
+    @Query("SELECT * FROM servicios WHERE id = :id")
+    suspend fun obtenerPorId(id: Int): Servicio?
+
     @Insert
     suspend fun insertar(servicio: Servicio)
 

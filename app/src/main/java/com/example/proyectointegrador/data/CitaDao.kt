@@ -21,6 +21,9 @@ interface CitaDao {
     @Query("SELECT * FROM citas WHERE clientaId = :clientaId ORDER BY substr(fecha, 7, 4) DESC, substr(fecha, 4, 2) DESC, substr(fecha, 1, 2) DESC, hora DESC")
     fun citasDeClienta(clientaId: Int): Flow<List<Cita>>
 
+    @Query("SELECT * FROM citas WHERE id = :id")
+    suspend fun obtenerPorId(id: Int): Cita?
+
     @Insert
     suspend fun insertar(cita: Cita)
 

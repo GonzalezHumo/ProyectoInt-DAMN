@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.proyectointegrador.data.Cita
+import com.example.proyectointegrador.presentation.BitacoraScreen
 import com.example.proyectointegrador.presentation.CierreScreen
 import com.example.proyectointegrador.presentation.ClientaDetalleScreen
 import com.example.proyectointegrador.presentation.ClientasScreen
@@ -28,6 +29,7 @@ import com.example.proyectointegrador.presentation.EmpleadaFormScreen
 import com.example.proyectointegrador.presentation.ServicioFormScreen
 import com.example.proyectointegrador.ui.theme.ProyectoIntegradorTheme
 import kotlinx.coroutines.flow.flowOf
+import com.example.proyectointegrador.viewmodel.BitacoraViewModel
 import com.example.proyectointegrador.viewmodel.CatalogoViewModel
 import com.example.proyectointegrador.viewmodel.CitaViewModel
 import com.example.proyectointegrador.viewmodel.ClientaViewModel
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private val productoViewModel by viewModels<ProductoViewModel>()
     private val catalogoViewModel by viewModels<CatalogoViewModel>()
     private val clientaViewModel by viewModels<ClientaViewModel>()
+    private val bitacoraViewModel by viewModels<BitacoraViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,8 +64,13 @@ class MainActivity : ComponentActivity() {
                             onComisiones = { navController.navigate("comisiones") },
                             onProductos = { navController.navigate("productos") },
                             onCatalogo = { navController.navigate("catalogo") },
-                            onClientas = { navController.navigate("clientas") }
+                            onClientas = { navController.navigate("clientas") },
+                            onBitacora = { navController.navigate("bitacora") }
                         )
+                    }
+                    composable("bitacora") {
+                        val movimientos by bitacoraViewModel.movimientos.collectAsState(initial = emptyList())
+                        BitacoraScreen(movimientos) { navController.popBackStack() }
                     }
                     composable("clientas") {
                         val clientas by clientaViewModel.clientas.collectAsState(initial = emptyList())

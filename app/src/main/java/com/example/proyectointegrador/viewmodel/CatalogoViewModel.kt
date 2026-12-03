@@ -18,7 +18,7 @@ class CatalogoViewModel(application: Application) : AndroidViewModel(application
 
     init {
         val db = AppDatabase.getDatabase(application)
-        repository = CatalogoRepository(db.empleadaDao(), db.servicioDao())
+        repository = CatalogoRepository(db.empleadaDao(), db.servicioDao(), db.bitacoraDao())
     }
 
     // Para el formulario de citas: solo lo que está activo

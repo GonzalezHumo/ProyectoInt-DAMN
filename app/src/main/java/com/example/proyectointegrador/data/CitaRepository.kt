@@ -10,7 +10,8 @@ import java.util.Locale
 class CitaRepository(
     private val dao: CitaDao,
     private val servicioDao: ServicioDao,  // para saber cuánto dura cada servicio
-    private val clientaDao: ClientaDao     // para ligar cada cita con su clienta
+    private val clientaDao: ClientaDao,    // para ligar cada cita con su clienta
+    private val bitacoraDao: BitacoraDao   // para guardar los movimientos importantes
 ) {
     val citas: Flow<List<Cita>> = dao.obtenerTodas()
 
@@ -26,7 +27,21 @@ class CitaRepository(
         val empalme = buscarEmpalme(cita)
         if (empalme != null) return empalme
         val conClienta = cita.copy(clientaId = idDeClienta(cita))
-        if (cita.id == 0) dao.insertar(conClienta) else dao.actualizar(conClienta)
+        if (cita.id == 0) {
+            dao.insertar(conClienta)
+            registrar(TipoMovimiento.CITA_CREADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora} con ${cita.estilista}")
+        } else {
+            val anterior = dao.obtenerPorId(cita.id)
+            dao.actualizar(conClienta)
+            if (anterior != null && (anterior.fecha != cita.fecha || anterior.hora != cita.hora)) {
+                registrar(
+                    TipoMovimiento.CITA_REPROGRAMADA,
+                    "${cita.nombreClienta}: de ${anterior.fecha} ${anterior.hora} a ${cita.fecha} ${cita.hora}"
+                )
+            } else {
+                registrar(TipoMovimiento.CITA_EDITADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora}")
+            }
+        }
         return null
     }
 
@@ -40,18 +55,35 @@ class CitaRepository(
         ).toInt()
     }
 
-    suspend fun eliminar(cita: Cita) = dao.eliminar(cita)
+    suspend fun eliminar(cita: Cita) {
+        dao.eliminar(cita)
+        registrar(TipoMovimiento.CITA_ELIMINADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora}")
+    }
 
-    // Para cambiar estatus o cerrar una cita (no revisa empalmes)
     // Para cambiar estatus (no revisa empalmes)
     suspend fun actualizar(cita: Cita) = dao.actualizar(cita)
+
+    suspend fun cambiarEstatus(cita: Cita, estatus: String) {
+        dao.actualizar(cita.copy(estatus = estatus))
+        registrar(
+            TipoMovimiento.CAMBIO_ESTATUS,
+            "${cita.nombreClienta} (${cita.fecha} ${cita.hora}): ${cita.estatus} -> $estatus"
+        )
+    }
 
     // Cierra la cita y guarda el % de comisión que tiene el servicio en este momento.
     // Así, si después cambia el catálogo, esta cita conserva su comisión.
     suspend fun cerrar(cita: Cita) {
         val servicios = servicioDao.obtenerTodos().first()
         dao.actualizar(cita.copy(porcentajeComision = porcentajeDeCita(cita, servicios)))
+        registrar(
+            TipoMovimiento.CITA_CERRADA,
+            "${cita.nombreClienta}: total $${"%.2f".format(cita.totalACobrar())}"
+        )
     }
+
+    private suspend fun registrar(tipo: TipoMovimiento, descripcion: String) =
+        bitacoraDao.insertar(Bitacora.de(tipo, descripcion))
 
     // Regla de negocio: una empleada no puede tener dos citas que se crucen en el tiempo
     private suspend fun buscarEmpalme(cita: Cita): String? {

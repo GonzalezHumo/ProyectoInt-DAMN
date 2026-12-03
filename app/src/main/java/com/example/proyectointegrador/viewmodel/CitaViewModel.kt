@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
 
 class CitaViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
-    private val repository = CitaRepository(db.citaDao(), db.servicioDao(), db.clientaDao())
+    private val repository = CitaRepository(db.citaDao(), db.servicioDao(), db.clientaDao(), db.bitacoraDao())
 
     val citas = repository.citas
 
@@ -36,7 +36,7 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cambiarEstatus(cita: Cita, estatus: String) {
         viewModelScope.launch {
-            repository.actualizar(cita.copy(estatus = estatus))
+            repository.cambiarEstatus(cita, estatus)
         }
     }
 

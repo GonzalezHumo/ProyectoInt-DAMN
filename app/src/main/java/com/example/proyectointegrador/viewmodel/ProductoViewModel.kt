@@ -13,9 +13,8 @@ import kotlinx.coroutines.launch
 
 class ProductoViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = ProductoRepository(
-        AppDatabase.getDatabase(application).productoDao()
-    )
+    private val db = AppDatabase.getDatabase(application)
+    private val repository = ProductoRepository(db.productoDao(), db.bitacoraDao())
 
     // Lista reactiva de productos
     val productos = repository.productos

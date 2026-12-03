@@ -29,6 +29,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +64,8 @@ fun ListaScreen(
     onComisiones: () -> Unit,
     onProductos: () -> Unit,
     onCatalogo: () -> Unit,
-    onClientas: () -> Unit
+    onClientas: () -> Unit,
+    onBitacora: () -> Unit
 ) {
     // Cada vez que Room cambia, esta lista se actualiza sola
     val citas by viewModel.citas.collectAsState(initial = emptyList())
@@ -103,6 +105,11 @@ fun ListaScreen(
                         expanded = menuFiltro,
                         onDismissRequest = { menuFiltro = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("Bitácora") },
+                            onClick = { menuFiltro = false; onBitacora() }
+                        )
+                        HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text("Ver todas") },
                             onClick = { filtro = "Todas"; menuFiltro = false }

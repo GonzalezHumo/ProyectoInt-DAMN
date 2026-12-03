@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class],
-    version = 7,
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class],
+    version = 8,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -20,6 +20,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun empleadaDao(): EmpleadaDao
     abstract fun servicioDao(): ServicioDao
     abstract fun clientaDao(): ClientaDao
+    abstract fun bitacoraDao(): BitacoraDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -34,7 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -76,6 +77,16 @@ abstract class AppDatabase : RoomDatabase() {
             db.execSQL("ALTER TABLE citas ADD COLUMN fechaAnticipo TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE citas ADD COLUMN nota TEXT NOT NULL DEFAULT ''")
             db.execSQL("UPDATE citas SET fechaAnticipo = fecha WHERE anticipo = 1")
+        }
+    }
+
+    // Versión 7 -> 8: tabla de la bitácora de movimientos
+    private object MIGRACION_7_8 : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `bitacora` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`fechaHora` TEXT NOT NULL, `tipo` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `usuario` TEXT NOT NULL)"
+            )
         }
     }
 
