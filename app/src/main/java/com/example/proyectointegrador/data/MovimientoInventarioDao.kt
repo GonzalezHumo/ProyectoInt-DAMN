@@ -14,6 +14,9 @@ interface MovimientoInventarioDao {
     @Query("SELECT * FROM movimientos_inventario WHERE tipo = :tipo AND substr(fecha, 4, 7) = :mesAnio")
     fun porTipoEnMes(tipo: String, mesAnio: String): Flow<List<MovimientoInventario>>
 
+    @Query("SELECT * FROM movimientos_inventario")
+    fun obtenerTodos(): Flow<List<MovimientoInventario>>
+
     @Insert
     suspend fun insertar(movimiento: MovimientoInventario)
 }

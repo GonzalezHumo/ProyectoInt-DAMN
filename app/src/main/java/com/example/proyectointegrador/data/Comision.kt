@@ -6,5 +6,6 @@ data class Comision(
     val citasAtendidas: Int,
     val ventas: Double,      // parte del precio de las citas que le toca
     val comision: Double,    // lo que gana según el % de cada servicio
-    val propinas: Double
+    val propinas: Double,
+    val ventasProductos: Double = 0.0   // productos que vendió al cerrar sus citas
 )

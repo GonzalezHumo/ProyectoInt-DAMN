@@ -36,9 +36,10 @@ class CitaRepository(
         }
 
     // Comisiones por empleada; se recalculan solas cuando cambian las citas o los servicios
-    val comisiones: Flow<List<Comision>> =
-        combine(dao.obtenerTodas(), servicioDao.obtenerTodos()) { citas, servicios ->
-            calcularComisiones(citas, servicios)
+    // Comisiones de las citas del periodo (o de todas si rango es null) (RF17)
+    fun comisiones(rango: Pair<Date, Date>?): Flow<List<Comision>> =
+        combine(dao.obtenerTodas(), servicioDao.obtenerTodos(), ventaProductoDao.obtenerTodas()) { citas, servicios, ventas ->
+            calcularComisiones(citas.filter { rango == null || Formatos.enRango(it.fecha, rango) }, servicios, ventas)
         }
 
     // Guarda una cita nueva o editada, pero antes revisa empalmes.
@@ -133,7 +134,8 @@ class CitaRepository(
                     productoId = actual.id,
                     nombre = actual.nombre,
                     cantidad = cantidad,
-                    precioUnitario = actual.precioVenta
+                    precioUnitario = actual.precioVenta,
+                    porcentajeComision = actual.porcentajeComision
                 )
             )
             movimientoDao.insertar(
@@ -206,8 +208,13 @@ class CitaRepository(
     // - solo cuentan las citas finalizadas
     // - el precio y la propina se reparten en partes iguales entre las que atendieron
     // - el % sale del catálogo; si la cita tiene varios servicios se usa el promedio
-    private fun calcularComisiones(citas: List<Cita>, servicios: List<Servicio>): List<Comision> {
+    private fun calcularComisiones(
+        citas: List<Cita>,
+        servicios: List<Servicio>,
+        ventasProducto: List<VentaProducto>
+    ): List<Comision> {
         val ventas = mutableMapOf<String, Double>()
+        val productos = mutableMapOf<String, Double>()
         val comision = mutableMapOf<String, Double>()
         val propinas = mutableMapOf<String, Double>()
         val atendidas = mutableMapOf<String, Int>()
@@ -219,7 +226,13 @@ class CitaRepository(
             val porcentaje = if (cita.porcentajeComision > 0) cita.porcentajeComision
             else porcentajeDeCita(cita, servicios)
             val parte = cita.precioFinal / empleadas.size
+            // Los productos vendidos en la cita también dejan comisión, con el % de cada producto
+            val vendidos = ventasProducto.filter { it.citaId == cita.id }
+            val parteProductos = vendidos.sumOf { it.total() } / empleadas.size
+            val comisionProductos = vendidos.sumOf { it.total() * it.porcentajeComision } / empleadas.size
             for (nombre in empleadas) {
+                productos[nombre] = (productos[nombre] ?: 0.0) + parteProductos
+                comision[nombre] = (comision[nombre] ?: 0.0) + comisionProductos
                 ventas[nombre] = (ventas[nombre] ?: 0.0) + parte
                 comision[nombre] = (comision[nombre] ?: 0.0) + parte * porcentaje
                 propinas[nombre] = (propinas[nombre] ?: 0.0) + cita.propina / empleadas.size
@@ -233,7 +246,8 @@ class CitaRepository(
                 citasAtendidas = atendidas[nombre] ?: 0,
                 ventas = ventas[nombre] ?: 0.0,
                 comision = comision[nombre] ?: 0.0,
-                propinas = propinas[nombre] ?: 0.0
+                propinas = propinas[nombre] ?: 0.0,
+                ventasProductos = productos[nombre] ?: 0.0
             )
         }
     }

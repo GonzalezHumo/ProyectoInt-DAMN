@@ -44,6 +44,10 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
     var costo by remember { mutableStateOf(productoEnEdicion?.costo?.toString() ?: "") }
     var existencias by remember { mutableStateOf(productoEnEdicion?.existencias?.toString() ?: "") }
     var minimo by remember { mutableStateOf(productoEnEdicion?.stockMinimo?.toString() ?: "5") }
+    // La comisión se captura como porcentaje (10) y se guarda como fracción (0.10)
+    var comision by remember {
+        mutableStateOf(((productoEnEdicion?.porcentajeComision ?: 0.0) * 100).toInt().toString())
+    }
 
     Scaffold(
         topBar = {
@@ -112,6 +116,13 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
                 label = { Text("Stock mínimo (para avisar)") },
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = comision,
+                onValueChange = { comision = it },
+                label = { Text("Comisión por venta (%)") },
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
@@ -120,6 +131,7 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
                     val costoNumero = costo.toDoubleOrNull()
                     val existenciasNumero = existencias.toIntOrNull()
                     val minimoNumero = minimo.toIntOrNull()
+                    val comisionNumero = comision.toDoubleOrNull()
                     when {
                         nombre.isBlank() ->
                             Toast.makeText(context, "Escribe el nombre", Toast.LENGTH_SHORT).show()
@@ -133,6 +145,8 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
                             Toast.makeText(context, "Escribe las existencias (número entero)", Toast.LENGTH_SHORT).show()
                         minimoNumero == null || minimoNumero < 0 ->
                             Toast.makeText(context, "Escribe un stock mínimo válido", Toast.LENGTH_SHORT).show()
+                        comisionNumero == null || comisionNumero < 0 || comisionNumero > 100 ->
+                            Toast.makeText(context, "La comisión debe ser de 0 a 100", Toast.LENGTH_SHORT).show()
                         else -> onGuardar(
                             Producto(
                                 // Si se edita, se conserva el id para que Room actualice el mismo producto
@@ -143,7 +157,8 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
                                 costo = costoNumero,
                                 existencias = existenciasNumero,
                                 stockMinimo = minimoNumero,
-                                marca = marca.trim()
+                                marca = marca.trim(),
+                                porcentajeComision = comisionNumero / 100
                             )
                         )
                     }

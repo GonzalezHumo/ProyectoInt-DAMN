@@ -8,6 +8,7 @@ import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.data.CitaRepository
 import com.example.proyectointegrador.data.Producto
 import kotlinx.coroutines.launch
+import java.util.Date
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,7 +22,7 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
     val citas = repository.citas
 
     // Comisiones ya calculadas por el repositorio
-    val comisiones = repository.comisiones
+    fun comisiones(rango: Pair<Date, Date>?) = repository.comisiones(rango)
 
     // Guarda la cita nueva o editada. Si hay empalme, no se guarda y se avisa con el mensaje.
     fun guardar(cita: Cita, onGuardada: () -> Unit, onEmpalme: (String) -> Unit) {

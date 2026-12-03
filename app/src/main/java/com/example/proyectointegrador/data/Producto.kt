@@ -14,7 +14,9 @@ data class Producto(
     val existencias: Int = 0,
     val stockMinimo: Int = 5,     // por debajo de este número se avisará que hay poco
     @ColumnInfo(defaultValue = "")
-    val marca: String = ""        // RF11
+    val marca: String = "",       // RF11
+    @ColumnInfo(defaultValue = "0")
+    val porcentajeComision: Double = 0.0   // 0.10 = 10% para quien lo vende (RF17)
 ) {
     fun esInsumo() = categoria == CategoriaProducto.INSUMO.texto
 }

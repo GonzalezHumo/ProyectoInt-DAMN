@@ -29,6 +29,7 @@ import com.example.proyectointegrador.presentation.ListaScreen
 import com.example.proyectointegrador.presentation.MovimientoScreen
 import com.example.proyectointegrador.presentation.ProductoFormScreen
 import com.example.proyectointegrador.presentation.ProductosScreen
+import com.example.proyectointegrador.presentation.ReportesScreen
 import com.example.proyectointegrador.presentation.RentaFormScreen
 import com.example.proyectointegrador.presentation.RentasScreen
 import com.example.proyectointegrador.presentation.ReprogramarScreen
@@ -46,6 +47,7 @@ import com.example.proyectointegrador.viewmodel.CitaViewModel
 import com.example.proyectointegrador.viewmodel.ClientaViewModel
 import com.example.proyectointegrador.viewmodel.ProductoViewModel
 import com.example.proyectointegrador.viewmodel.RentaViewModel
+import com.example.proyectointegrador.viewmodel.ReporteViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val clientaViewModel by viewModels<ClientaViewModel>()
     private val bitacoraViewModel by viewModels<BitacoraViewModel>()
     private val rentaViewModel by viewModels<RentaViewModel>()
+    private val reporteViewModel by viewModels<ReporteViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,6 +85,7 @@ class MainActivity : ComponentActivity() {
                             onClientas = { navController.navigate("clientas") },
                             onBitacora = { navController.navigate("bitacora") },
                             onCalendario = { navController.navigate("calendario") },
+                            onReportes = { navController.navigate("reportes") },
                             onReprogramar = { navController.navigate("reprogramar") }
                         )
                     }
@@ -285,9 +289,18 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     composable("comisiones") {
-                        // Las comisiones llegan ya calculadas desde el repositorio
-                        val comisiones by viewModel.comisiones.collectAsState(initial = emptyList())
-                        ComisionesScreen(comisiones) { navController.popBackStack() }
+                        // Las comisiones llegan ya calculadas desde el repositorio, según el periodo elegido
+                        ComisionesScreen(
+                            comisionesDe = { rango -> viewModel.comisiones(rango) },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    }
+                    composable("reportes") {
+                        ReportesScreen(
+                            reporteDe = { rango -> reporteViewModel.reporte(rango) },
+                            comisionesDe = { rango -> viewModel.comisiones(rango) },
+                            onVolver = { navController.popBackStack() }
+                        )
                     }
                     composable("productos") {
                         ProductosScreen(
