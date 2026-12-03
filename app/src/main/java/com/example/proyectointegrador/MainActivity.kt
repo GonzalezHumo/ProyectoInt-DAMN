@@ -1,5 +1,6 @@
 package com.example.proyectointegrador
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -16,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.proyectointegrador.data.Bitacora
 import com.example.proyectointegrador.data.Cita
+import com.example.proyectointegrador.data.RespaldoWorker
 import com.example.proyectointegrador.data.Rol
 import com.example.proyectointegrador.data.Usuario
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,7 @@ import com.example.proyectointegrador.presentation.ProductoFormScreen
 import com.example.proyectointegrador.presentation.LoginScreen
 import com.example.proyectointegrador.presentation.Permiso
 import com.example.proyectointegrador.presentation.ProductosScreen
+import com.example.proyectointegrador.presentation.RespaldoScreen
 import com.example.proyectointegrador.presentation.UsuarioFormScreen
 import com.example.proyectointegrador.presentation.UsuariosScreen
 import com.example.proyectointegrador.presentation.ReportesScreen
@@ -59,6 +62,7 @@ import com.example.proyectointegrador.viewmodel.CitaViewModel
 import com.example.proyectointegrador.viewmodel.ClientaViewModel
 import com.example.proyectointegrador.viewmodel.ProductoViewModel
 import com.example.proyectointegrador.viewmodel.RentaViewModel
+import com.example.proyectointegrador.viewmodel.RespaldoViewModel
 import com.example.proyectointegrador.viewmodel.SesionViewModel
 import com.example.proyectointegrador.viewmodel.ReporteViewModel
 
@@ -72,10 +76,21 @@ class MainActivity : ComponentActivity() {
     private val rentaViewModel by viewModels<RentaViewModel>()
     private val reporteViewModel by viewModels<ReporteViewModel>()
     private val sesionViewModel by viewModels<SesionViewModel>()
+    private val respaldoViewModel by viewModels<RespaldoViewModel>()
+
+    // Después de restaurar se abre la app de nuevo para que lea la base restaurada
+    private fun reiniciarApp() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(intent)
+        Runtime.getRuntime().exit(0)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Programa el respaldo diario (si ya estaba programado, no hace nada)
+        RespaldoWorker.programar(applicationContext)
         setContent {
             ProyectoIntegradorTheme {
                 val usuario = sesionViewModel.usuario
@@ -110,6 +125,7 @@ class MainActivity : ComponentActivity() {
                             empleada = usuario.empleada,
                             nombreUsuario = usuario.nombre,
                             onUsuarios = { navController.navigate("usuarios") },
+                            onRespaldo = { navController.navigate("respaldo") },
                             onCerrarSesion = { sesionViewModel.cerrarSesion() },
                             onAgregar = {
                                 viewModel.citaEnEdicion = null   // cita nueva: formulario vacío
@@ -162,6 +178,15 @@ class MainActivity : ComponentActivity() {
                             agenda = { fecha -> viewModel.agenda(fecha) },
                             onVolver = { navController.popBackStack() }
                         )
+                    }
+                    composable("respaldo") {
+                        Permiso(rol.administra) {
+                            RespaldoScreen(
+                                viewModel = respaldoViewModel,
+                                onReiniciar = { reiniciarApp() },
+                                onVolver = { navController.popBackStack() }
+                            )
+                        }
                     }
                     composable("usuarios") {
                         Permiso(rol.administra) {

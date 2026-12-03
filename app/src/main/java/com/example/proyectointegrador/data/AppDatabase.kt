@@ -28,14 +28,24 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun usuarioDao(): UsuarioDao
 
     companion object {
+        const val NOMBRE = "salon_db"
+
         @Volatile private var INSTANCE: AppDatabase? = null
+
+        // Se cierra antes de restaurar un respaldo; la siguiente vez se vuelve a abrir
+        fun cerrar() {
+            synchronized(this) {
+                INSTANCE?.close()
+                INSTANCE = null
+            }
+        }
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "salon_db"
+                    NOMBRE
                 )
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.

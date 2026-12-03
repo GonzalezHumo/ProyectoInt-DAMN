@@ -67,6 +67,7 @@ fun ListaScreen(
     empleada: String,               // si es estilista, solo ve sus citas
     nombreUsuario: String,
     onUsuarios: () -> Unit,
+    onRespaldo: () -> Unit,
     onCerrarSesion: () -> Unit,
     onAgregar: () -> Unit,
     onEditar: () -> Unit,
@@ -147,6 +148,10 @@ fun ListaScreen(
                             DropdownMenuItem(
                                 text = { Text("Usuarios") },
                                 onClick = { menuFiltro = false; onUsuarios() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Respaldo") },
+                                onClick = { menuFiltro = false; onRespaldo() }
                             )
                         }
                         DropdownMenuItem(
