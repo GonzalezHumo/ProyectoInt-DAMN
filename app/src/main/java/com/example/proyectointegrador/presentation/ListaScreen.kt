@@ -71,6 +71,7 @@ fun ListaScreen(
     onCatalogo: () -> Unit,
     onClientas: () -> Unit,
     onBitacora: () -> Unit,
+    onCalendario: () -> Unit,
     onReprogramar: () -> Unit
 ) {
     // Cada vez que Room cambia, esta lista se actualiza sola
@@ -111,6 +112,10 @@ fun ListaScreen(
                         expanded = menuFiltro,
                         onDismissRequest = { menuFiltro = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("Calendario") },
+                            onClick = { menuFiltro = false; onCalendario() }
+                        )
                         DropdownMenuItem(
                             text = { Text("Bitácora") },
                             onClick = { menuFiltro = false; onBitacora() }

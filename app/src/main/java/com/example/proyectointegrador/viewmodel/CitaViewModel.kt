@@ -35,6 +35,8 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun agenda(fecha: String) = repository.agenda(fecha)
+
     suspend fun ocupacionEstaciones(fecha: String, hora: String) = repository.ocupacionEstaciones(fecha, hora)
 
     fun cancelar(cita: Cita, motivo: String) {

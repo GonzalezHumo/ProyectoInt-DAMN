@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.proyectointegrador.data.Bitacora
 import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.presentation.BitacoraScreen
+import com.example.proyectointegrador.presentation.CalendarioScreen
 import com.example.proyectointegrador.presentation.CierreScreen
 import com.example.proyectointegrador.presentation.ClientaDetalleScreen
 import com.example.proyectointegrador.presentation.ClientasScreen
@@ -74,6 +75,7 @@ class MainActivity : ComponentActivity() {
                             onCatalogo = { navController.navigate("catalogo") },
                             onClientas = { navController.navigate("clientas") },
                             onBitacora = { navController.navigate("bitacora") },
+                            onCalendario = { navController.navigate("calendario") },
                             onReprogramar = { navController.navigate("reprogramar") }
                         )
                     }
@@ -100,6 +102,14 @@ class MainActivity : ComponentActivity() {
                                 onVolver = { navController.popBackStack() }
                             )
                         }
+                    }
+                    composable("calendario") {
+                        val empleadas by catalogoViewModel.empleadasActivas.collectAsState(initial = emptyList())
+                        CalendarioScreen(
+                            empleadas = empleadas,
+                            agenda = { fecha -> viewModel.agenda(fecha) },
+                            onVolver = { navController.popBackStack() }
+                        )
                     }
                     composable("bitacora") {
                         val movimientos by bitacoraViewModel.movimientos.collectAsState(initial = emptyList())

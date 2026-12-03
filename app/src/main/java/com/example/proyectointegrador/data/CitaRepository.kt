@@ -16,6 +16,22 @@ class CitaRepository(
 ) {
     val citas: Flow<List<Cita>> = dao.obtenerTodas()
 
+    // Citas que ocupan horario en un día, con su hora de fin; se actualiza sola
+    fun agenda(fecha: String): Flow<List<CitaAgenda>> =
+        combine(dao.obtenerTodas(), servicioDao.obtenerTodos()) { citas, servicios ->
+            citas.filter {
+                it.fecha == fecha &&
+                        it.estatus != EstatusCita.CANCELADA.texto &&
+                        it.estatus != EstatusCita.NO_SE_PRESENTO.texto
+            }.map { cita ->
+                val inicio = aMinutos(cita.hora)
+                val modulos = cita.servicio.split(", ").mapNotNull { nombre ->
+                    servicios.firstOrNull { it.nombre == nombre }?.modulo
+                }.toSet()
+                CitaAgenda(cita, inicio, inicio + duracion(cita, servicios), modulos)
+            }
+        }
+
     // Comisiones por empleada; se recalculan solas cuando cambian las citas o los servicios
     val comisiones: Flow<List<Comision>> =
         combine(dao.obtenerTodas(), servicioDao.obtenerTodos()) { citas, servicios ->
