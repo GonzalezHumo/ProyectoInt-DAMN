@@ -27,7 +27,9 @@ data class Cita(
     @ColumnInfo(defaultValue = "")
     val fechaAnticipo: String = "", // dd/MM/yyyy; vacío si no dejó anticipo (RF02)
     @ColumnInfo(defaultValue = "")
-    val nota: String = ""           // servicios realizados; se captura al cerrar (RF09)
+    val nota: String = "",          // servicios realizados; se captura al cerrar (RF09)
+    @ColumnInfo(defaultValue = "")
+    val motivoCancelacion: String = ""   // se pide al cancelar (RF05)
 ) {
     // Lo que ya pagó por adelantado; si no dejó anticipo es 0
     fun descuentoAnticipo(): Double = if (anticipo) montoAnticipo else 0.0

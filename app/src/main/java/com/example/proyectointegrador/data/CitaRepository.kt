@@ -28,18 +28,19 @@ class CitaRepository(
         if (empalme != null) return empalme
         val conClienta = cita.copy(clientaId = idDeClienta(cita))
         if (cita.id == 0) {
-            dao.insertar(conClienta)
-            registrar(TipoMovimiento.CITA_CREADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora} con ${cita.estilista}")
+            val id = dao.insertar(conClienta).toInt()
+            registrar(TipoMovimiento.CITA_CREADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora} con ${cita.estilista}", id)
         } else {
             val anterior = dao.obtenerPorId(cita.id)
             dao.actualizar(conClienta)
             if (anterior != null && (anterior.fecha != cita.fecha || anterior.hora != cita.hora)) {
                 registrar(
                     TipoMovimiento.CITA_REPROGRAMADA,
-                    "${cita.nombreClienta}: de ${anterior.fecha} ${anterior.hora} a ${cita.fecha} ${cita.hora}"
+                    "${cita.nombreClienta}: de ${anterior.fecha} ${anterior.hora} a ${cita.fecha} ${cita.hora}",
+                    cita.id
                 )
             } else {
-                registrar(TipoMovimiento.CITA_EDITADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora}")
+                registrar(TipoMovimiento.CITA_EDITADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora}", cita.id)
             }
         }
         return null
@@ -55,9 +56,29 @@ class CitaRepository(
         ).toInt()
     }
 
-    suspend fun eliminar(cita: Cita) {
-        dao.eliminar(cita)
-        registrar(TipoMovimiento.CITA_ELIMINADA, "${cita.nombreClienta}: ${cita.fecha} ${cita.hora}")
+    // Cambia solo fecha y hora; antes revisa empalmes igual que al guardar.
+    // Regresa null si se guardó, o el mensaje del empalme.
+    suspend fun reprogramar(cita: Cita, fecha: String, hora: String): String? {
+        val nueva = cita.copy(fecha = fecha, hora = hora)
+        val empalme = buscarEmpalme(nueva)
+        if (empalme != null) return empalme
+        dao.actualizar(nueva)
+        registrar(
+            TipoMovimiento.CITA_REPROGRAMADA,
+            "${cita.nombreClienta}: de ${cita.fecha} ${cita.hora} a $fecha $hora",
+            cita.id
+        )
+        return null
+    }
+
+    // La cita no se borra: queda cancelada con su motivo y libera el horario
+    suspend fun cancelar(cita: Cita, motivo: String) {
+        dao.actualizar(cita.copy(estatus = EstatusCita.CANCELADA.texto, motivoCancelacion = motivo))
+        registrar(
+            TipoMovimiento.CITA_CANCELADA,
+            "${cita.nombreClienta} (${cita.fecha} ${cita.hora}): $motivo",
+            cita.id
+        )
     }
 
     // Para cambiar estatus (no revisa empalmes)
@@ -67,7 +88,8 @@ class CitaRepository(
         dao.actualizar(cita.copy(estatus = estatus))
         registrar(
             TipoMovimiento.CAMBIO_ESTATUS,
-            "${cita.nombreClienta} (${cita.fecha} ${cita.hora}): ${cita.estatus} -> $estatus"
+            "${cita.nombreClienta} (${cita.fecha} ${cita.hora}): ${cita.estatus} -> $estatus",
+            cita.id
         )
     }
 
@@ -78,12 +100,13 @@ class CitaRepository(
         dao.actualizar(cita.copy(porcentajeComision = porcentajeDeCita(cita, servicios)))
         registrar(
             TipoMovimiento.CITA_CERRADA,
-            "${cita.nombreClienta}: total $${"%.2f".format(cita.totalACobrar())}"
+            "${cita.nombreClienta}: total $${"%.2f".format(cita.totalACobrar())}",
+            cita.id
         )
     }
 
-    private suspend fun registrar(tipo: TipoMovimiento, descripcion: String) =
-        bitacoraDao.insertar(Bitacora.de(tipo, descripcion))
+    private suspend fun registrar(tipo: TipoMovimiento, descripcion: String, citaId: Int) =
+        bitacoraDao.insertar(Bitacora.de(tipo, descripcion, citaId))
 
     // Regla de negocio: una empleada no puede tener dos citas que se crucen en el tiempo
     private suspend fun buscarEmpalme(cita: Cita): String? {

@@ -13,13 +13,15 @@ data class Bitacora(
     val fechaHora: String,      // dd/MM/yyyy HH:mm
     val tipo: String,           // texto de TipoMovimiento
     val descripcion: String,
-    val usuario: String = ""    // se llenará cuando haya inicio de sesión
+    val usuario: String = "",   // se llenará cuando haya inicio de sesión
+    val citaId: Int? = null     // cita a la que pertenece el movimiento, si aplica
 ) {
     companion object {
-        fun de(tipo: TipoMovimiento, descripcion: String) = Bitacora(
+        fun de(tipo: TipoMovimiento, descripcion: String, citaId: Int? = null) = Bitacora(
             fechaHora = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date()),
             tipo = tipo.texto,
-            descripcion = descripcion
+            descripcion = descripcion,
+            citaId = citaId
         )
     }
 }

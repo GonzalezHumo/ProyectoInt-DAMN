@@ -28,10 +28,15 @@ class CitaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun eliminar(cita: Cita) {
+    fun reprogramar(cita: Cita, fecha: String, hora: String, onListo: () -> Unit, onEmpalme: (String) -> Unit) {
         viewModelScope.launch {
-            repository.eliminar(cita)
+            val empalme = repository.reprogramar(cita, fecha, hora)
+            if (empalme == null) onListo() else onEmpalme(empalme)
         }
+    }
+
+    fun cancelar(cita: Cita, motivo: String) {
+        viewModelScope.launch { repository.cancelar(cita, motivo) }
     }
 
     fun cambiarEstatus(cita: Cita, estatus: String) {

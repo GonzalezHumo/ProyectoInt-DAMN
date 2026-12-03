@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.proyectointegrador.data.Bitacora
 import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.data.Clienta
 import com.example.proyectointegrador.data.EstatusCita
@@ -44,6 +45,7 @@ import java.util.Locale
 fun ClientaDetalleScreen(
     clienta: Clienta?,          // null = clienta nueva
     historial: List<Cita>,
+    cambios: List<Bitacora>,        // movimientos de la bitácora de sus citas
     onGuardar: (Clienta) -> Unit,
     onVolver: () -> Unit
 ) {
@@ -155,6 +157,17 @@ fun ClientaDetalleScreen(
                             Text("Estatus: ${cita.estatus}")
                             if (cita.estatus == EstatusCita.FINALIZADA.texto) {
                                 Text("Pagó: $${"%.2f".format(cita.precioFinal + cita.propina)}")
+                            }
+                            if (cita.motivoCancelacion.isNotBlank()) {
+                                Text("Motivo de cancelación: ${cita.motivoCancelacion}")
+                            }
+                            // Cambios que ha tenido esta cita
+                            cambios.filter { it.citaId == cita.id }.forEach { m ->
+                                Text(
+                                    "${m.fechaHora} - ${m.tipo}: ${m.descripcion}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }

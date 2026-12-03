@@ -35,7 +35,8 @@ import java.util.Date
 import java.util.Locale
 
 // Horarios cada media hora, de 09:00 a 19:30
-private val horarios = (9..19).flatMap { h ->
+// También la usa ReprogramarScreen
+val horarios = (9..19).flatMap { h ->
     listOf("%02d:00".format(h), "%02d:30".format(h))
 }
 
@@ -46,6 +47,8 @@ fun FormularioScreen(
     empleadas: List<Empleada>,      // vienen de la tabla empleadas (solo activas)
     servicios: List<Servicio>,      // vienen de la tabla servicios (solo activos)
     clientas: List<Clienta>,        // clientas registradas, para no volver a escribir sus datos
+    mensajeError: String?,          // empalme que regresó el repositorio
+    guardando: Boolean,             // evita guardar dos veces con un doble toque
     onGuardar: (Cita) -> Unit
 ) {
     val context = LocalContext.current
@@ -191,7 +194,13 @@ fun FormularioScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
 
+            if (mensajeError != null) {
+                Text(mensajeError, color = MaterialTheme.colorScheme.error)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             Button(
+                enabled = !guardando,
                 onClick = {
                     val montoNumero = monto.toDoubleOrNull()
                     when {
@@ -220,7 +229,9 @@ fun FormularioScreen(
                                 estatus = citaEnEdicion?.estatus ?: EstatusCita.PENDIENTE.texto,
                                 precioFinal = citaEnEdicion?.precioFinal ?: 0.0,
                                 propina = citaEnEdicion?.propina ?: 0.0,
-                                porcentajeComision = citaEnEdicion?.porcentajeComision ?: 0.0
+                                porcentajeComision = citaEnEdicion?.porcentajeComision ?: 0.0,
+                                clientaId = citaEnEdicion?.clientaId,
+                                motivoCancelacion = citaEnEdicion?.motivoCancelacion ?: ""
                             )
                         )
                     }

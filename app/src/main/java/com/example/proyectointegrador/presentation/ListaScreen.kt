@@ -15,13 +15,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,8 +33,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -65,7 +68,8 @@ fun ListaScreen(
     onProductos: () -> Unit,
     onCatalogo: () -> Unit,
     onClientas: () -> Unit,
-    onBitacora: () -> Unit
+    onBitacora: () -> Unit,
+    onReprogramar: () -> Unit
 ) {
     // Cada vez que Room cambia, esta lista se actualiza sola
     val citas by viewModel.citas.collectAsState(initial = emptyList())
@@ -162,7 +166,11 @@ fun ListaScreen(
                             viewModel.citaEnEdicion = cita
                             onComprobante()
                         },
-                        onEliminar = { viewModel.eliminar(cita) }
+                        onReprogramar = {
+                            viewModel.citaEnEdicion = cita
+                            onReprogramar()
+                        },
+                        onCancelar = { motivo -> viewModel.cancelar(cita, motivo) }
                     )
                 }
             }
@@ -177,94 +185,145 @@ fun CitaItem(
     onEditar: () -> Unit,
     onCerrar: () -> Unit,
     onComprobante: () -> Unit,
-    onEliminar: () -> Unit
+    onReprogramar: () -> Unit,
+    onCancelar: (String) -> Unit
 ) {
     var menuEstatus by remember { mutableStateOf(false) }
+    var dialogoCancelar by remember { mutableStateOf(false) }
+    val abierta = EstatusCita.estaAbierta(cita.estatus)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(cita.nombreClienta, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${cita.fecha} - ${cita.hora}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("Servicios: ${cita.servicio}")
-                Text("Atiende: ${cita.estilista}")
-                Text("Celular: ${cita.celular}")
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(cita.nombreClienta, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${cita.fecha} - ${cita.hora}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                // Solo las citas abiertas se pueden editar; las demás ya no cambian
+                if (abierta) {
+                    IconButton(onClick = onEditar) {
+                        Icon(Icons.Default.Edit, contentDescription = "Editar cita")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("Servicios: ${cita.servicio}")
+            Text("Atiende: ${cita.estilista}")
+            Text("Celular: ${cita.celular}")
 
-                // Solo una cita abierta puede cambiar de estatus; Finalizada se pone al cerrarla
-                if (EstatusCita.estaAbierta(cita.estatus)) {
-                    Box {
-                        Text(
-                            "Estatus: ${cita.estatus} (toca para cambiar)",
-                            modifier = Modifier.clickable { menuEstatus = true }
-                        )
-                        DropdownMenu(
-                            expanded = menuEstatus,
-                            onDismissRequest = { menuEstatus = false }
-                        ) {
-                            EstatusCita.manuales.forEach { opcion ->
-                                DropdownMenuItem(
-                                    text = { Text(opcion) },
-                                    onClick = {
-                                        onCambiarEstatus(opcion)
-                                        menuEstatus = false
-                                    }
-                                )
-                            }
+            // Solo una cita abierta puede cambiar de estatus; Finalizada se pone al cerrarla
+            if (abierta) {
+                Box {
+                    Text(
+                        "Estatus: ${cita.estatus} (toca para cambiar)",
+                        modifier = Modifier.clickable { menuEstatus = true }
+                    )
+                    DropdownMenu(
+                        expanded = menuEstatus,
+                        onDismissRequest = { menuEstatus = false }
+                    ) {
+                        EstatusCita.manuales.forEach { opcion ->
+                            DropdownMenuItem(
+                                text = { Text(opcion) },
+                                onClick = {
+                                    menuEstatus = false
+                                    // Cancelar siempre pide el motivo
+                                    if (opcion == EstatusCita.CANCELADA.texto) dialogoCancelar = true
+                                    else onCambiarEstatus(opcion)
+                                }
+                            )
                         }
                     }
-                } else {
-                    Text("Estatus: ${cita.estatus}")
                 }
+            } else {
+                Text("Estatus: ${cita.estatus}")
+            }
 
-                // Resumen de cobro: solo cuando la cita ya está finalizada
-                if (cita.estatus == EstatusCita.FINALIZADA.texto) {
-                    val descuento = cita.descuentoAnticipo()
-                    val total = cita.totalACobrar()
+            if (cita.estatus == EstatusCita.CANCELADA.texto && cita.motivoCancelacion.isNotBlank()) {
+                Text("Motivo: ${cita.motivoCancelacion}", color = MaterialTheme.colorScheme.error)
+            }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-                    if (cita.nota.isNotBlank()) {
-                        Text("Nota: ${cita.nota}")
-                    }
-                    Text("Precio final: $${"%.2f".format(cita.precioFinal)}")
-                    if (cita.anticipo) {
-                        Text("Anticipo del ${cita.fechaAnticipo}: -$${"%.2f".format(descuento)}")
-                    }
-                    Text("Propina: $${"%.2f".format(cita.propina)}")
-                    Text(
-                        "Total a cobrar: $${"%.2f".format(total)}",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Button(onClick = onComprobante) {
-                        Text("Ver comprobante")
-                    }
+            // Resumen de cobro: solo cuando la cita ya está finalizada
+            if (cita.estatus == EstatusCita.FINALIZADA.texto) {
+                val descuento = cita.descuentoAnticipo()
+                val total = cita.totalACobrar()
+
+                Spacer(modifier = Modifier.height(4.dp))
+                if (cita.nota.isNotBlank()) {
+                    Text("Nota: ${cita.nota}")
                 }
+                Text("Precio final: $${"%.2f".format(cita.precioFinal)}")
+                if (cita.anticipo) {
+                    Text("Anticipo del ${cita.fechaAnticipo}: -$${"%.2f".format(descuento)}")
+                }
+                Text("Propina: $${"%.2f".format(cita.propina)}")
+                Text(
+                    "Total a cobrar: $${"%.2f".format(total)}",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(onClick = onComprobante) {
+                    Text("Ver comprobante")
+                }
+            }
 
-                // Solo se puede cerrar una cita que sigue abierta
-                if (EstatusCita.estaAbierta(cita.estatus)) {
-                    Spacer(modifier = Modifier.height(4.dp))
+            if (abierta) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onCerrar) {
                         Text("Cerrar cita")
                     }
+                    OutlinedButton(onClick = onReprogramar) {
+                        Text("Reprogramar")
+                    }
                 }
-            }
-            IconButton(onClick = onEditar) {
-                Icon(Icons.Default.Edit, contentDescription = "Editar cita")
-            }
-            IconButton(onClick = onEliminar) {
-                Icon(Icons.Default.Delete, contentDescription = "Eliminar cita")
+                TextButton(onClick = { dialogoCancelar = true }) {
+                    Text("Cancelar cita", color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
+
+    if (dialogoCancelar) {
+        DialogoCancelar(
+            onConfirmar = { motivo ->
+                dialogoCancelar = false
+                onCancelar(motivo)
+            },
+            onDescartar = { dialogoCancelar = false }
+        )
+    }
+}
+
+@Composable
+private fun DialogoCancelar(onConfirmar: (String) -> Unit, onDescartar: () -> Unit) {
+    var motivo by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDescartar,
+        title = { Text("Cancelar cita") },
+        text = {
+            OutlinedTextField(
+                value = motivo,
+                onValueChange = { motivo = it },
+                label = { Text("Motivo de la cancelación") }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirmar(motivo.trim()) }, enabled = motivo.isNotBlank()) {
+                Text("Cancelar cita")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDescartar) {
+                Text("Regresar")
+            }
+        }
+    )
 }

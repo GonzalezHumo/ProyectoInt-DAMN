@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class],
-    version = 8,
+    version = 9,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -35,7 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -87,6 +87,14 @@ abstract class AppDatabase : RoomDatabase() {
                 "CREATE TABLE IF NOT EXISTS `bitacora` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "`fechaHora` TEXT NOT NULL, `tipo` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `usuario` TEXT NOT NULL)"
             )
+        }
+    }
+
+    // Versión 8 -> 9: motivo de cancelación en citas y la cita de cada movimiento
+    private object MIGRACION_8_9 : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE citas ADD COLUMN motivoCancelacion TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE bitacora ADD COLUMN citaId INTEGER")
         }
     }
 

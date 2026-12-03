@@ -1,7 +1,6 @@
 package com.example.proyectointegrador.data
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -25,11 +24,9 @@ interface CitaDao {
     suspend fun obtenerPorId(id: Int): Cita?
 
     @Insert
-    suspend fun insertar(cita: Cita)
+    suspend fun insertar(cita: Cita): Long   // regresa el id nuevo
 
     @Update
     suspend fun actualizar(cita: Cita)
 
-    @Delete
-    suspend fun eliminar(cita: Cita)
 }

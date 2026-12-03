@@ -8,10 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.proyectointegrador.data.Bitacora
 import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.presentation.BitacoraScreen
 import com.example.proyectointegrador.presentation.CierreScreen
@@ -23,6 +26,7 @@ import com.example.proyectointegrador.presentation.ListaScreen
 import com.example.proyectointegrador.presentation.MovimientoScreen
 import com.example.proyectointegrador.presentation.ProductoFormScreen
 import com.example.proyectointegrador.presentation.ProductosScreen
+import com.example.proyectointegrador.presentation.ReprogramarScreen
 import com.example.proyectointegrador.presentation.ComisionesScreen
 import com.example.proyectointegrador.presentation.CatalogoScreen
 import com.example.proyectointegrador.presentation.EmpleadaFormScreen
@@ -65,8 +69,33 @@ class MainActivity : ComponentActivity() {
                             onProductos = { navController.navigate("productos") },
                             onCatalogo = { navController.navigate("catalogo") },
                             onClientas = { navController.navigate("clientas") },
-                            onBitacora = { navController.navigate("bitacora") }
+                            onBitacora = { navController.navigate("bitacora") },
+                            onReprogramar = { navController.navigate("reprogramar") }
                         )
+                    }
+                    composable("reprogramar") {
+                        var mensajeError by remember { mutableStateOf<String?>(null) }
+                        var guardando by remember { mutableStateOf(false) }
+                        viewModel.citaEnEdicion?.let { cita ->
+                            ReprogramarScreen(
+                                cita = cita,
+                                mensajeError = mensajeError,
+                                guardando = guardando,
+                                onGuardar = { fecha, hora ->
+                                    guardando = true
+                                    mensajeError = null
+                                    viewModel.reprogramar(
+                                        cita, fecha, hora,
+                                        onListo = { navController.popBackStack() },
+                                        onEmpalme = { mensaje ->
+                                            mensajeError = mensaje
+                                            guardando = false
+                                        }
+                                    )
+                                },
+                                onVolver = { navController.popBackStack() }
+                            )
+                        }
                     }
                     composable("bitacora") {
                         val movimientos by bitacoraViewModel.movimientos.collectAsState(initial = emptyList())
@@ -94,9 +123,14 @@ class MainActivity : ComponentActivity() {
                             if (clienta == null) flowOf(emptyList<Cita>()) else clientaViewModel.historial(clienta.id)
                         }
                         val historial by historialFlow.collectAsState(initial = emptyList())
+                        val cambiosFlow = remember(clienta?.id) {
+                            if (clienta == null) flowOf(emptyList<Bitacora>()) else clientaViewModel.cambios(clienta.id)
+                        }
+                        val cambios by cambiosFlow.collectAsState(initial = emptyList())
                         ClientaDetalleScreen(
                             clienta = clienta,
                             historial = historial,
+                            cambios = cambios,
                             onGuardar = { datos ->
                                 clientaViewModel.guardar(
                                     datos,
@@ -151,18 +185,26 @@ class MainActivity : ComponentActivity() {
                         val empleadas by catalogoViewModel.empleadasActivas.collectAsState(initial = emptyList())
                         val servicios by catalogoViewModel.serviciosActivos.collectAsState(initial = emptyList())
                         val clientas by clientaViewModel.clientas.collectAsState(initial = emptyList())
+                        // El aviso de empalme se muestra dentro del formulario
+                        var mensajeError by remember { mutableStateOf<String?>(null) }
+                        var guardando by remember { mutableStateOf(false) }
                         FormularioScreen(
                             citaEnEdicion = viewModel.citaEnEdicion,
                             empleadas = empleadas,
                             servicios = servicios,
-                            clientas = clientas
+                            clientas = clientas,
+                            mensajeError = mensajeError,
+                            guardando = guardando
                         ) { cita ->
+                            guardando = true
+                            mensajeError = null
                             // El repositorio revisa empalmes antes de guardar
                             viewModel.guardar(
                                 cita,
                                 onGuardada = { navController.popBackStack() },
                                 onEmpalme = { mensaje ->
-                                    Toast.makeText(applicationContext, mensaje, Toast.LENGTH_LONG).show()
+                                    mensajeError = mensaje
+                                    guardando = false
                                 }
                             )
                         }
