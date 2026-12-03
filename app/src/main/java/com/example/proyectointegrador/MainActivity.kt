@@ -23,6 +23,8 @@ import com.example.proyectointegrador.presentation.ClientaDetalleScreen
 import com.example.proyectointegrador.presentation.ClientasScreen
 import com.example.proyectointegrador.presentation.ComprobanteScreen
 import com.example.proyectointegrador.presentation.FormularioScreen
+import com.example.proyectointegrador.presentation.HistorialInventarioScreen
+import com.example.proyectointegrador.presentation.InsumosScreen
 import com.example.proyectointegrador.presentation.ListaScreen
 import com.example.proyectointegrador.presentation.MovimientoScreen
 import com.example.proyectointegrador.presentation.ProductoFormScreen
@@ -277,8 +279,44 @@ class MainActivity : ComponentActivity() {
                             onEditar = { navController.navigate("producto_form") },
                             onEntrada = { navController.navigate("entrada") },
                             onVenta = { navController.navigate("venta") },
+                            onHistorial = { navController.navigate("historial_inventario") },
+                            onInsumos = { navController.navigate("insumos") },
                             onVolver = { navController.popBackStack() }
                         )
+                    }
+                    composable("insumos") {
+                        val insumos by productoViewModel.insumosPorConsumo.collectAsState(initial = emptyList())
+                        InsumosScreen(
+                            insumos = insumos,
+                            onAgregar = {
+                                productoViewModel.productoEnEdicion = null
+                                navController.navigate("producto_form")
+                            },
+                            onEditar = { insumo ->
+                                productoViewModel.productoEnEdicion = insumo
+                                navController.navigate("producto_form")
+                            },
+                            onEntrada = { insumo ->
+                                productoViewModel.productoEnEdicion = insumo
+                                navController.navigate("entrada")
+                            },
+                            onUsar = { insumo ->
+                                productoViewModel.productoEnEdicion = insumo
+                                navController.navigate("venta")
+                            },
+                            onHistorial = { insumo ->
+                                productoViewModel.productoEnEdicion = insumo
+                                navController.navigate("historial_inventario")
+                            },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    }
+                    composable("historial_inventario") {
+                        productoViewModel.productoEnEdicion?.let { producto ->
+                            val movimientosFlow = remember(producto.id) { productoViewModel.historial(producto.id) }
+                            val movimientos by movimientosFlow.collectAsState(initial = emptyList())
+                            HistorialInventarioScreen(producto, movimientos) { navController.popBackStack() }
+                        }
                     }
                     composable("producto_form") {
                         ProductoFormScreen(productoViewModel.productoEnEdicion) { producto ->
@@ -301,14 +339,23 @@ class MainActivity : ComponentActivity() {
                         productoViewModel.productoEnEdicion?.let { producto ->
                             MovimientoScreen(producto, esEntrada = false) { cantidad, _ ->
                                 // El repositorio revisa que alcancen las piezas
-                                productoViewModel.registrarVenta(
-                                    producto,
-                                    cantidad,
-                                    onListo = { navController.popBackStack() },
-                                    onError = { mensaje ->
-                                        Toast.makeText(applicationContext, mensaje, Toast.LENGTH_SHORT).show()
-                                    }
-                                )
+                                val onError = { mensaje: String ->
+                                    Toast.makeText(applicationContext, mensaje, Toast.LENGTH_SHORT).show()
+                                }
+                                // Un insumo no se vende: se registra como uso en servicio
+                                if (producto.esInsumo()) {
+                                    productoViewModel.registrarUso(
+                                        producto, cantidad,
+                                        onListo = { navController.popBackStack() },
+                                        onError = onError
+                                    )
+                                } else {
+                                    productoViewModel.registrarVenta(
+                                        producto, cantidad,
+                                        onListo = { navController.popBackStack() },
+                                        onError = onError
+                                    )
+                                }
                             }
                         }
                     }

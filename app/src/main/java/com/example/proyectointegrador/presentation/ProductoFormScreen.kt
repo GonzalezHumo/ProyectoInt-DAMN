@@ -38,6 +38,7 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
 
     // Si hay un producto en edición, los campos arrancan con sus datos; si no, vacíos
     var nombre by remember { mutableStateOf(productoEnEdicion?.nombre ?: "") }
+    var marca by remember { mutableStateOf(productoEnEdicion?.marca ?: "") }
     var categoria by remember { mutableStateOf(productoEnEdicion?.categoria ?: "") }
     var precio by remember { mutableStateOf(productoEnEdicion?.precioVenta?.toString() ?: "") }
     var costo by remember { mutableStateOf(productoEnEdicion?.costo?.toString() ?: "") }
@@ -65,6 +66,13 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
                 value = nombre,
                 onValueChange = { nombre = it },
                 label = { Text("Nombre del producto") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = marca,
+                onValueChange = { marca = it },
+                label = { Text("Marca") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -134,7 +142,8 @@ fun ProductoFormScreen(productoEnEdicion: Producto?, onGuardar: (Producto) -> Un
                                 precioVenta = precioNumero,
                                 costo = costoNumero,
                                 existencias = existenciasNumero,
-                                stockMinimo = minimoNumero
+                                stockMinimo = minimoNumero,
+                                marca = marca.trim()
                             )
                         )
                     }

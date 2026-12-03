@@ -14,10 +14,14 @@ import kotlinx.coroutines.launch
 class ProductoViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = ProductoRepository(db.productoDao(), db.bitacoraDao())
+    private val repository = ProductoRepository(db.productoDao(), db.bitacoraDao(), db.movimientoInventarioDao())
 
     // Lista reactiva de productos
     val productos = repository.productos
+    val invertidoDelMes = repository.invertidoDelMes
+    val insumosPorConsumo = repository.insumosPorConsumo
+
+    fun historial(productoId: Int) = repository.historial(productoId)
 
     // Producto que se está editando; null significa que el formulario es para uno nuevo
     var productoEnEdicion by mutableStateOf<Producto?>(null)
@@ -38,6 +42,14 @@ class ProductoViewModel(application: Application) : AndroidViewModel(application
     fun registrarVenta(producto: Producto, cantidad: Int, onListo: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             val error = repository.registrarVenta(producto, cantidad)
+            if (error == null) onListo() else onError(error)
+        }
+    }
+
+    // Uso de insumo: si no alcanzan las piezas, no se registra y se avisa
+    fun registrarUso(producto: Producto, cantidad: Int, onListo: () -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            val error = repository.registrarUso(producto, cantidad)
             if (error == null) onListo() else onError(error)
         }
     }

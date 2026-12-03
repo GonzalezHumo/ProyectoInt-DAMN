@@ -4,5 +4,6 @@ package com.example.proyectointegrador.data
 enum class CategoriaProducto(val texto: String) {
     SHAMPOO("Shampoo/Acondicionador"),
     ACCESORIO("Accesorio"),
-    SNACK("Snack")
+    SNACK("Snack"),
+    INSUMO("Insumo")      // lo que se gasta en los servicios: tinte, acetona, algodón...
 }

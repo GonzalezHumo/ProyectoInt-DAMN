@@ -41,7 +41,15 @@ fun MovimientoScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (esEntrada) "Entrada de mercancía" else "Venta") },
+                title = {
+                    Text(
+                        when {
+                            esEntrada -> "Entrada de mercancía"
+                            producto.esInsumo() -> "Uso de insumo"
+                            else -> "Venta"
+                        }
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
@@ -77,7 +85,9 @@ fun MovimientoScreen(
                 // En una venta se muestra cuánto se cobra, según el precio del producto
                 val total = (cantidad.toIntOrNull() ?: 0) * producto.precioVenta
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Total de la venta: $${"%.2f".format(total)}")
+                if (!producto.esInsumo()) {
+                    Text("Total de la venta: $${"%.2f".format(total)}")
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -95,7 +105,13 @@ fun MovimientoScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (esEntrada) "Registrar entrada" else "Registrar venta")
+                Text(
+                    when {
+                        esEntrada -> "Registrar entrada"
+                        producto.esInsumo() -> "Registrar uso"
+                        else -> "Registrar venta"
+                    }
+                )
             }
         }
     }

@@ -23,8 +23,10 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,10 +46,14 @@ fun ProductosScreen(
     onEditar: () -> Unit,
     onEntrada: () -> Unit,
     onVenta: () -> Unit,
+    onHistorial: () -> Unit,
+    onInsumos: () -> Unit,
     onVolver: () -> Unit
 ) {
-    // Cada vez que Room cambia, esta lista se actualiza sola
-    val productos by viewModel.productos.collectAsState(initial = emptyList())
+    // Cada vez que Room cambia, esta lista se actualiza sola. Los insumos van en su propia pantalla
+    val todos by viewModel.productos.collectAsState(initial = emptyList())
+    val productos = todos.filter { !it.esInsumo() }
+    val invertido by viewModel.invertidoDelMes.collectAsState(initial = 0.0)
 
     Scaffold(
         topBar = {
@@ -58,6 +64,9 @@ fun ProductosScreen(
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Regresar")
                     }
+                },
+                actions = {
+                    TextButton(onClick = onInsumos) { Text("Insumos") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -82,6 +91,11 @@ fun ProductosScreen(
             val bajos = productos.count { it.existencias <= it.stockMinimo }
 
             Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                Text(
+                    "Invertido en entradas este mes: $${"%.2f".format(invertido)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
                 if (bajos > 0) {
                     Text(
                         "⚠ $bajos producto(s) con stock bajo",
@@ -110,6 +124,10 @@ fun ProductosScreen(
                                 viewModel.productoEnEdicion = producto
                                 onVenta()
                             },
+                            onHistorial = {
+                                viewModel.productoEnEdicion = producto
+                                onHistorial()
+                            },
                             onEliminar = { viewModel.eliminar(producto) }
                         )
                     }
@@ -125,6 +143,7 @@ fun ProductoItem(
     onEditar: () -> Unit,
     onEntrada: () -> Unit,
     onVenta: () -> Unit,
+    onHistorial: () -> Unit,
     onEliminar: () -> Unit
 ) {
     Card(
@@ -138,7 +157,7 @@ fun ProductoItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(producto.nombre, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    producto.categoria,
+                    if (producto.marca.isBlank()) producto.categoria else "${producto.categoria} · ${producto.marca}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -161,6 +180,7 @@ fun ProductoItem(
                 ) {
                     Button(onClick = onEntrada) { Text("Entrada") }
                     Button(onClick = onVenta) { Text("Venta") }
+                    OutlinedButton(onClick = onHistorial) { Text("Historial") }
                 }
             }
             IconButton(onClick = onEditar) {

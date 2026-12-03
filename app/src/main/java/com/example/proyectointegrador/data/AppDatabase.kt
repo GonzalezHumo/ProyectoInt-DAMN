@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class],
-    version = 10,
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class, MovimientoInventario::class],
+    version = 11,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -22,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun clientaDao(): ClientaDao
     abstract fun bitacoraDao(): BitacoraDao
     abstract fun estacionDao(): EstacionDao
+    abstract fun movimientoInventarioDao(): MovimientoInventarioDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -36,7 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -108,6 +109,18 @@ abstract class AppDatabase : RoomDatabase() {
             )
             db.execSQL("ALTER TABLE citas ADD COLUMN estacionId INTEGER")
             insertarEstaciones(db)
+        }
+    }
+
+    // Versión 10 -> 11: marca del producto e historial de movimientos de inventario
+    private object MIGRACION_10_11 : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE productos ADD COLUMN marca TEXT NOT NULL DEFAULT ''")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `movimientos_inventario` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`productoId` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `cantidad` INTEGER NOT NULL, " +
+                        "`precioUnitario` REAL NOT NULL, `fecha` TEXT NOT NULL)"
+            )
         }
     }
 
