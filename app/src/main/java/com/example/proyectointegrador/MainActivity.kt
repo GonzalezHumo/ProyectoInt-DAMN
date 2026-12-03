@@ -29,6 +29,8 @@ import com.example.proyectointegrador.presentation.ListaScreen
 import com.example.proyectointegrador.presentation.MovimientoScreen
 import com.example.proyectointegrador.presentation.ProductoFormScreen
 import com.example.proyectointegrador.presentation.ProductosScreen
+import com.example.proyectointegrador.presentation.RentaFormScreen
+import com.example.proyectointegrador.presentation.RentasScreen
 import com.example.proyectointegrador.presentation.ReprogramarScreen
 import com.example.proyectointegrador.presentation.ComisionesScreen
 import com.example.proyectointegrador.presentation.CatalogoScreen
@@ -43,6 +45,7 @@ import com.example.proyectointegrador.viewmodel.CatalogoViewModel
 import com.example.proyectointegrador.viewmodel.CitaViewModel
 import com.example.proyectointegrador.viewmodel.ClientaViewModel
 import com.example.proyectointegrador.viewmodel.ProductoViewModel
+import com.example.proyectointegrador.viewmodel.RentaViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -51,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private val catalogoViewModel by viewModels<CatalogoViewModel>()
     private val clientaViewModel by viewModels<ClientaViewModel>()
     private val bitacoraViewModel by viewModels<BitacoraViewModel>()
+    private val rentaViewModel by viewModels<RentaViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -281,8 +285,32 @@ class MainActivity : ComponentActivity() {
                             onVenta = { navController.navigate("venta") },
                             onHistorial = { navController.navigate("historial_inventario") },
                             onInsumos = { navController.navigate("insumos") },
+                            onRentar = { navController.navigate("renta_form") },
+                            onRentas = { navController.navigate("rentas") },
                             onVolver = { navController.popBackStack() }
                         )
+                    }
+                    composable("rentas") {
+                        val rentas by rentaViewModel.rentas.collectAsState(initial = emptyList())
+                        RentasScreen(
+                            rentas = rentas,
+                            onDevolver = { renta -> rentaViewModel.devolver(renta) },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    }
+                    composable("renta_form") {
+                        val clientas by clientaViewModel.clientas.collectAsState(initial = emptyList())
+                        productoViewModel.productoEnEdicion?.let { producto ->
+                            RentaFormScreen(producto, clientas) { renta ->
+                                rentaViewModel.rentar(
+                                    renta,
+                                    onListo = { navController.popBackStack() },
+                                    onError = { mensaje ->
+                                        Toast.makeText(applicationContext, mensaje, Toast.LENGTH_LONG).show()
+                                    }
+                                )
+                            }
+                        }
                     }
                     composable("insumos") {
                         val insumos by productoViewModel.insumosPorConsumo.collectAsState(initial = emptyList())

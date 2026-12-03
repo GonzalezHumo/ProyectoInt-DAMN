@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.proyectointegrador.data.CategoriaProducto
 import com.example.proyectointegrador.data.Producto
 import com.example.proyectointegrador.viewmodel.ProductoViewModel
 
@@ -48,6 +50,8 @@ fun ProductosScreen(
     onVenta: () -> Unit,
     onHistorial: () -> Unit,
     onInsumos: () -> Unit,
+    onRentar: () -> Unit,
+    onRentas: () -> Unit,
     onVolver: () -> Unit
 ) {
     // Cada vez que Room cambia, esta lista se actualiza sola. Los insumos van en su propia pantalla
@@ -66,7 +70,12 @@ fun ProductosScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = onInsumos) { Text("Insumos") }
+                    // Mismo color que el título para que se vean sobre la barra
+                    val colorBoton = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TextButton(onClick = onRentas, colors = colorBoton) { Text("Rentas") }
+                    TextButton(onClick = onInsumos, colors = colorBoton) { Text("Insumos") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -128,6 +137,10 @@ fun ProductosScreen(
                                 viewModel.productoEnEdicion = producto
                                 onHistorial()
                             },
+                            onRentar = {
+                                viewModel.productoEnEdicion = producto
+                                onRentar()
+                            },
                             onEliminar = { viewModel.eliminar(producto) }
                         )
                     }
@@ -144,50 +157,59 @@ fun ProductoItem(
     onEntrada: () -> Unit,
     onVenta: () -> Unit,
     onHistorial: () -> Unit,
+    onRentar: () -> Unit,
     onEliminar: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(producto.nombre, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (producto.marca.isBlank()) producto.categoria else "${producto.categoria} · ${producto.marca}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text("Precio: $${"%.2f".format(producto.precioVenta)}  |  Costo: $${"%.2f".format(producto.costo)}")
-                Text("Existencias: ${producto.existencias} (mínimo ${producto.stockMinimo})")
-
-                // Aviso cuando las piezas llegan al mínimo o están por debajo
-                if (producto.existencias <= producto.stockMinimo) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(producto.nombre, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "¡Stock bajo!",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.titleSmall
+                        if (producto.marca.isBlank()) producto.categoria else "${producto.categoria} · ${producto.marca}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-
-                // Botones para sumar (entrada) o descontar (venta) piezas
-                Row(
-                    modifier = Modifier.padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = onEntrada) { Text("Entrada") }
-                    Button(onClick = onVenta) { Text("Venta") }
-                    OutlinedButton(onClick = onHistorial) { Text("Historial") }
+                IconButton(onClick = onEditar) {
+                    Icon(Icons.Default.Edit, contentDescription = "Editar producto")
+                }
+                IconButton(onClick = onEliminar) {
+                    Icon(Icons.Default.Delete, contentDescription = "Eliminar producto")
                 }
             }
-            IconButton(onClick = onEditar) {
-                Icon(Icons.Default.Edit, contentDescription = "Editar producto")
+            Text("Precio: $${"%.2f".format(producto.precioVenta)}  |  Costo: $${"%.2f".format(producto.costo)}")
+            Text("Existencias: ${producto.existencias} (mínimo ${producto.stockMinimo})")
+
+            // Aviso cuando las piezas llegan al mínimo o están por debajo
+            if (producto.existencias <= producto.stockMinimo) {
+                Text(
+                    "¡Stock bajo!",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.titleSmall
+                )
             }
-            IconButton(onClick = onEliminar) {
-                Icon(Icons.Default.Delete, contentDescription = "Eliminar producto")
+
+            // Botones para sumar (entrada) o descontar (venta) piezas
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = onEntrada) { Text("Entrada") }
+                Button(onClick = onVenta) { Text("Venta") }
+            }
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(onClick = onHistorial) { Text("Historial") }
+                // Solo los tocados y accesorios de decoración se rentan
+                if (producto.categoria == CategoriaProducto.TOCADO.texto) {
+                    OutlinedButton(onClick = onRentar) { Text("Rentar") }
+                }
             }
         }
     }
