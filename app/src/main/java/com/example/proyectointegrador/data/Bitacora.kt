@@ -21,6 +21,7 @@ data class Bitacora(
             fechaHora = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date()),
             tipo = tipo.texto,
             descripcion = descripcion,
+            usuario = Sesion.nombreActual,
             citaId = citaId
         )
     }

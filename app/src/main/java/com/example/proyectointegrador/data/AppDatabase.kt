@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class, MovimientoInventario::class, Renta::class, VentaProducto::class],
-    version = 14,
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class, MovimientoInventario::class, Renta::class, VentaProducto::class, Usuario::class],
+    version = 15,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -25,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun movimientoInventarioDao(): MovimientoInventarioDao
     abstract fun rentaDao(): RentaDao
     abstract fun ventaProductoDao(): VentaProductoDao
+    abstract fun usuarioDao(): UsuarioDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -39,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12, MIGRACION_12_13, MIGRACION_13_14)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12, MIGRACION_12_13, MIGRACION_13_14, MIGRACION_14_15)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -155,6 +156,19 @@ abstract class AppDatabase : RoomDatabase() {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE productos ADD COLUMN porcentajeComision REAL NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE ventas_producto ADD COLUMN porcentajeComision REAL NOT NULL DEFAULT 0")
+        }
+    }
+
+    // Versión 14 -> 15: usuarios con contraseña cifrada y rol.
+    // La administradora inicial la crea la app al abrir (UsuarioRepository).
+    private object MIGRACION_14_15 : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `usuarios` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`usuario` TEXT NOT NULL, `nombre` TEXT NOT NULL, `hash` TEXT NOT NULL, `sal` TEXT NOT NULL, " +
+                        "`rol` TEXT NOT NULL, `empleada` TEXT NOT NULL, `activo` INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_usuarios_usuario` ON `usuarios` (`usuario`)")
         }
     }
 

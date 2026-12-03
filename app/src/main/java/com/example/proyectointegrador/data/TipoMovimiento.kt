@@ -14,5 +14,6 @@ enum class TipoMovimiento(val texto: String) {
     USO_INSUMO("Uso de insumo"),
     RENTA_ACCESORIO("Renta de accesorio"),
     DEVOLUCION_ACCESORIO("Devolución de accesorio"),
+    CAMBIO_USUARIO("Cambio de usuario"),
     AJUSTE_INVENTARIO("Ajuste de inventario")
 }

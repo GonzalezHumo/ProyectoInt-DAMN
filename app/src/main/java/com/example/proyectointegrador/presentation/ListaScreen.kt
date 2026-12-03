@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.proyectointegrador.data.Cita
 import com.example.proyectointegrador.data.Estacion
+import com.example.proyectointegrador.data.Rol
 import com.example.proyectointegrador.data.EstatusCita
 import com.example.proyectointegrador.viewmodel.CitaViewModel
 
@@ -62,6 +63,11 @@ private val estatusOpciones = EstatusCita.entries.map { it.texto }
 fun ListaScreen(
     viewModel: CitaViewModel,
     estaciones: List<Estacion>,     // para mostrar el nombre de la estación de cada cita
+    rol: Rol,
+    empleada: String,               // si es estilista, solo ve sus citas
+    nombreUsuario: String,
+    onUsuarios: () -> Unit,
+    onCerrarSesion: () -> Unit,
     onAgregar: () -> Unit,
     onEditar: () -> Unit,
     onCerrar: () -> Unit,
@@ -76,7 +82,9 @@ fun ListaScreen(
     onReprogramar: () -> Unit
 ) {
     // Cada vez que Room cambia, esta lista se actualiza sola
-    val citas by viewModel.citas.collectAsState(initial = emptyList())
+    val todas by viewModel.citas.collectAsState(initial = emptyList())
+    // La estilista consulta solo su agenda (RNF02)
+    val citas = if (rol == Rol.ESTILISTA) todas.filter { empleada in it.estilista.split(", ") } else todas
 
     var menuFiltro by remember { mutableStateOf(false) }
     var filtro by remember { mutableStateOf("Todas") }
@@ -88,23 +96,33 @@ fun ListaScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (filtro == "Todas") "RAM Beauty" else "RAM Beauty - $filtro")
+                    Column {
+                        Text(if (filtro == "Todas") "RAM Beauty" else "RAM Beauty - $filtro")
+                        Text("$nombreUsuario · ${rol.texto}", style = MaterialTheme.typography.bodySmall)
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 ),
                 actions = {
-                    IconButton(onClick = onClientas) {
-                        Icon(Icons.Default.Person, contentDescription = "Clientas")
+                    // Cada rol ve solo los botones que le corresponden
+                    if (rol.operaCaja) {
+                        IconButton(onClick = onClientas) {
+                            Icon(Icons.Default.Person, contentDescription = "Clientas")
+                        }
                     }
-                    IconButton(onClick = onCatalogo) {
-                        Icon(Icons.Default.People, contentDescription = "Catálogo")
+                    if (rol.administra) {
+                        IconButton(onClick = onCatalogo) {
+                            Icon(Icons.Default.People, contentDescription = "Catálogo")
+                        }
                     }
                     IconButton(onClick = onComisiones) {
                         Icon(Icons.Default.AttachMoney, contentDescription = "Comisiones")
                     }
-                    IconButton(onClick = onProductos) {
-                        Icon(Icons.Default.ShoppingCart, contentDescription = "Productos")
+                    if (rol.operaCaja) {
+                        IconButton(onClick = onProductos) {
+                            Icon(Icons.Default.ShoppingCart, contentDescription = "Productos")
+                        }
                     }
                     IconButton(onClick = { menuFiltro = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "Filtrar")
@@ -117,13 +135,23 @@ fun ListaScreen(
                             text = { Text("Calendario") },
                             onClick = { menuFiltro = false; onCalendario() }
                         )
+                        if (rol.administra) {
+                            DropdownMenuItem(
+                                text = { Text("Reportes") },
+                                onClick = { menuFiltro = false; onReportes() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Bitácora") },
+                                onClick = { menuFiltro = false; onBitacora() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Usuarios") },
+                                onClick = { menuFiltro = false; onUsuarios() }
+                            )
+                        }
                         DropdownMenuItem(
-                            text = { Text("Reportes") },
-                            onClick = { menuFiltro = false; onReportes() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Bitácora") },
-                            onClick = { menuFiltro = false; onBitacora() }
+                            text = { Text("Cerrar sesión") },
+                            onClick = { menuFiltro = false; onCerrarSesion() }
                         )
                         HorizontalDivider()
                         DropdownMenuItem(
@@ -141,8 +169,10 @@ fun ListaScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAgregar) {
-                Icon(Icons.Default.Add, contentDescription = "Nueva cita")
+            if (rol.operaCaja) {
+                FloatingActionButton(onClick = onAgregar) {
+                    Icon(Icons.Default.Add, contentDescription = "Nueva cita")
+                }
             }
         }
     ) { paddingValues ->
@@ -166,6 +196,8 @@ fun ListaScreen(
                     CitaItem(
                         cita = cita,
                         nombreEstacion = estaciones.firstOrNull { it.id == cita.estacionId }?.nombre,
+                        puedeOperar = rol.operaCaja,
+                        veCelular = rol.veCelular,
                         onCambiarEstatus = { viewModel.cambiarEstatus(cita, it) },
                         onEditar = {
                             viewModel.citaEnEdicion = cita
@@ -195,6 +227,8 @@ fun ListaScreen(
 fun CitaItem(
     cita: Cita,
     nombreEstacion: String?,
+    puedeOperar: Boolean,           // la estilista solo consulta
+    veCelular: Boolean,             // el celular solo lo ve el personal autorizado (RNF09)
     onCambiarEstatus: (String) -> Unit,
     onEditar: () -> Unit,
     onCerrar: () -> Unit,
@@ -204,7 +238,7 @@ fun CitaItem(
 ) {
     var menuEstatus by remember { mutableStateOf(false) }
     var dialogoCancelar by remember { mutableStateOf(false) }
-    val abierta = EstatusCita.estaAbierta(cita.estatus)
+    val abierta = EstatusCita.estaAbierta(cita.estatus) && puedeOperar
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -233,7 +267,9 @@ fun CitaItem(
             if (nombreEstacion != null) {
                 Text("Estación: $nombreEstacion")
             }
-            Text("Celular: ${cita.celular}")
+            if (veCelular) {
+                Text("Celular: ${cita.celular}")
+            }
 
             // Solo una cita abierta puede cambiar de estatus; Finalizada se pone al cerrarla
             if (abierta) {

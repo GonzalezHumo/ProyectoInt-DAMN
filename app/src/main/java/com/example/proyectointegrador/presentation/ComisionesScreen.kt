@@ -40,6 +40,7 @@ import java.util.Date
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComisionesScreen(
+    soloDe: String?,                // nombre de la estilista; null = todas
     comisionesDe: (Pair<Date, Date>?) -> Flow<List<Comision>>,
     onVolver: () -> Unit
 ) {
@@ -48,7 +49,8 @@ fun ComisionesScreen(
 
     val rango = Formatos.aFecha(fecha)?.let { periodo?.rango(it) }
     val comisionesFlow = remember(periodo, fecha) { comisionesDe(rango) }
-    val comisiones by comisionesFlow.collectAsState(initial = emptyList())
+    val todas by comisionesFlow.collectAsState(initial = emptyList())
+    val comisiones = if (soloDe == null) todas else todas.filter { it.nombre == soloDe }
 
     Scaffold(
         topBar = {
