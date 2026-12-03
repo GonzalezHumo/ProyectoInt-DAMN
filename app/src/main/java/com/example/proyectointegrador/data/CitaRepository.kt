@@ -12,7 +12,10 @@ class CitaRepository(
     private val servicioDao: ServicioDao,  // para saber cuánto dura cada servicio
     private val clientaDao: ClientaDao,    // para ligar cada cita con su clienta
     private val bitacoraDao: BitacoraDao,  // para guardar los movimientos importantes
-    private val estacionDao: EstacionDao   // para revisar que la estación esté libre
+    private val estacionDao: EstacionDao,  // para revisar que la estación esté libre
+    private val productoDao: ProductoDao,  // para los productos que se venden al cerrar
+    private val ventaProductoDao: VentaProductoDao,
+    private val movimientoDao: MovimientoInventarioDao
 ) {
     val citas: Flow<List<Cita>> = dao.obtenerTodas()
 
@@ -112,7 +115,37 @@ class CitaRepository(
 
     // Cierra la cita y guarda el % de comisión que tiene el servicio en este momento.
     // Así, si después cambia el catálogo, esta cita conserva su comisión.
-    suspend fun cerrar(cita: Cita) {
+    // Si se vendieron productos, se descuentan del inventario y quedan ligados a la cita.
+    // Regresa null si se cerró, o un mensaje si no alcanzan las piezas de algún producto.
+    suspend fun cerrar(cita: Cita, productos: List<Pair<Producto, Int>>): String? {
+        // Primero se revisa todo, para no dejar la venta a medias
+        for ((producto, cantidad) in productos) {
+            val actual = productoDao.obtenerPorId(producto.id) ?: return "${producto.nombre} ya no existe"
+            if (cantidad > actual.existencias) return "Solo hay ${actual.existencias} piezas de ${actual.nombre}"
+        }
+        val hoy = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+        for ((producto, cantidad) in productos) {
+            val actual = productoDao.obtenerPorId(producto.id) ?: continue
+            productoDao.actualizar(actual.copy(existencias = actual.existencias - cantidad))
+            ventaProductoDao.insertar(
+                VentaProducto(
+                    citaId = cita.id,
+                    productoId = actual.id,
+                    nombre = actual.nombre,
+                    cantidad = cantidad,
+                    precioUnitario = actual.precioVenta
+                )
+            )
+            movimientoDao.insertar(
+                MovimientoInventario(
+                    productoId = actual.id,
+                    tipo = TipoInventario.VENTA.texto,
+                    cantidad = cantidad,
+                    precioUnitario = actual.precioVenta,
+                    fecha = hoy
+                )
+            )
+        }
         val servicios = servicioDao.obtenerTodos().first()
         dao.actualizar(cita.copy(porcentajeComision = porcentajeDeCita(cita, servicios)))
         registrar(
@@ -120,7 +153,10 @@ class CitaRepository(
             "${cita.nombreClienta}: total $${"%.2f".format(cita.totalACobrar())}",
             cita.id
         )
+        return null
     }
+
+    fun productosDeCita(citaId: Int): Flow<List<VentaProducto>> = ventaProductoDao.deCita(citaId)
 
     private suspend fun registrar(tipo: TipoMovimiento, descripcion: String, citaId: Int) =
         bitacoraDao.insertar(Bitacora.de(tipo, descripcion, citaId))

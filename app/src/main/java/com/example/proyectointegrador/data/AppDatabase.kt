@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class, MovimientoInventario::class, Renta::class],
-    version = 12,
+    entities = [Cita::class, Producto::class, Empleada::class, Servicio::class, Clienta::class, Bitacora::class, Estacion::class, MovimientoInventario::class, Renta::class, VentaProducto::class],
+    version = 13,
     exportSchema = true   // guarda el esquema en app/schemas para poder hacer migraciones
 )
 @TypeConverters(Convertidores::class)
@@ -24,6 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun estacionDao(): EstacionDao
     abstract fun movimientoInventarioDao(): MovimientoInventarioDao
     abstract fun rentaDao(): RentaDao
+    abstract fun ventaProductoDao(): VentaProductoDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -38,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Solo se permite borrar al venir de versiones viejas (1 a 3),
                     // que no tenían esquema guardado. De la 4 en adelante se usan migraciones.
                     .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12, MIGRACION_12_13)
                     .addCallback(DatosIniciales)
                     .build()
                 INSTANCE = instance
@@ -133,6 +134,18 @@ abstract class AppDatabase : RoomDatabase() {
                         "`productoId` INTEGER NOT NULL, `nombreProducto` TEXT NOT NULL, `nombreClienta` TEXT NOT NULL, " +
                         "`celular` TEXT NOT NULL, `precio` REAL NOT NULL, `fechaEntrega` TEXT NOT NULL, " +
                         "`fechaDevolucion` TEXT NOT NULL, `devuelto` INTEGER NOT NULL, `fechaDevuelto` TEXT NOT NULL)"
+            )
+        }
+    }
+
+    // Versión 12 -> 13: productos vendidos en cada cita
+    private object MIGRACION_12_13 : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE citas ADD COLUMN totalProductos REAL NOT NULL DEFAULT 0")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ventas_producto` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`citaId` INTEGER NOT NULL, `productoId` INTEGER NOT NULL, `nombre` TEXT NOT NULL, " +
+                        "`cantidad` INTEGER NOT NULL, `precioUnitario` REAL NOT NULL)"
             )
         }
     }

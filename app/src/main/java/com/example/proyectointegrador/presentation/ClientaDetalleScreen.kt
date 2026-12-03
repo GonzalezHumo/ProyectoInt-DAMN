@@ -55,9 +55,9 @@ fun ClientaDetalleScreen(
     var celular by remember { mutableStateOf(clienta?.celular ?: "") }
     var notas by remember { mutableStateOf(clienta?.notas ?: "") }
 
-    // Lo gastado son las citas finalizadas: precio final más propina
+    // Lo gastado son las citas finalizadas: precio final, propina y productos
     val finalizadas = historial.filter { it.estatus == EstatusCita.FINALIZADA.texto }
-    val gastado = finalizadas.sumOf { it.precioFinal + it.propina }
+    val gastado = finalizadas.sumOf { it.precioFinal + it.propina + it.totalProductos }
 
     Scaffold(
         topBar = {
@@ -156,7 +156,7 @@ fun ClientaDetalleScreen(
                             Text("Atendió: ${cita.estilista}")
                             Text("Estatus: ${cita.estatus}")
                             if (cita.estatus == EstatusCita.FINALIZADA.texto) {
-                                Text("Pagó: $${"%.2f".format(cita.precioFinal + cita.propina)}")
+                                Text("Pagó: $${"%.2f".format(cita.precioFinal + cita.propina + cita.totalProductos)}")
                             }
                             if (cita.motivoCancelacion.isNotBlank()) {
                                 Text("Motivo de cancelación: ${cita.motivoCancelacion}")

@@ -256,16 +256,32 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("cierre") {
                         // La cita que se va a cerrar viene de la variable del ViewModel
+                        val productos by productoViewModel.productos.collectAsState(initial = emptyList())
+                        var mensajeError by remember { mutableStateOf<String?>(null) }
                         viewModel.citaEnEdicion?.let { cita ->
-                            CierreScreen(cita) { citaCerrada ->
-                                viewModel.cerrar(citaCerrada)
-                                navController.popBackStack()
+                            CierreScreen(
+                                cita = cita,
+                                productos = productos.filter { !it.esInsumo() && it.existencias > 0 },
+                                mensajeError = mensajeError
+                            ) { citaCerrada, vendidos ->
+                                viewModel.cerrar(
+                                    citaCerrada, vendidos,
+                                    onListo = { navController.popBackStack() },
+                                    onError = { mensajeError = it }
+                                )
                             }
                         }
                     }
                     composable("comprobante") {
+                        val estaciones by catalogoViewModel.todasLasEstaciones.collectAsState(initial = emptyList())
                         viewModel.citaEnEdicion?.let { cita ->
-                            ComprobanteScreen(cita) { navController.popBackStack() }
+                            val productosFlow = remember(cita.id) { viewModel.productosDeCita(cita.id) }
+                            val productos by productosFlow.collectAsState(initial = emptyList())
+                            ComprobanteScreen(
+                                cita = cita,
+                                productos = productos,
+                                nombreEstacion = estaciones.firstOrNull { it.id == cita.estacionId }?.nombre
+                            ) { navController.popBackStack() }
                         }
                     }
                     composable("comisiones") {

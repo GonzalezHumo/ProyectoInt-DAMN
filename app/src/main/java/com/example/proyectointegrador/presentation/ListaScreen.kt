@@ -276,6 +276,9 @@ fun CitaItem(
                     Text("Anticipo del ${cita.fechaAnticipo}: -$${"%.2f".format(descuento)}")
                 }
                 Text("Propina: $${"%.2f".format(cita.propina)}")
+                if (cita.totalProductos > 0) {
+                    Text("Productos: $${"%.2f".format(cita.totalProductos)}")
+                }
                 Text(
                     "Total a cobrar: $${"%.2f".format(total)}",
                     style = MaterialTheme.typography.titleSmall

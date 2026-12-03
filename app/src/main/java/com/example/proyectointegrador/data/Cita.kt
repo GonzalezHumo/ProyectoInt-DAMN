@@ -30,11 +30,13 @@ data class Cita(
     val nota: String = "",          // servicios realizados; se captura al cerrar (RF09)
     @ColumnInfo(defaultValue = "")
     val motivoCancelacion: String = "",  // se pide al cancelar (RF05)
-    val estacionId: Int? = null          // estación donde se atiende (RF07)
+    val estacionId: Int? = null,         // estación donde se atiende (RF07)
+    @ColumnInfo(defaultValue = "0")
+    val totalProductos: Double = 0.0     // productos vendidos al cerrar (RF16)
 ) {
     // Lo que ya pagó por adelantado; si no dejó anticipo es 0
     fun descuentoAnticipo(): Double = if (anticipo) montoAnticipo else 0.0
 
-    // Lo que se cobra al final: precio - anticipo + propina
-    fun totalACobrar(): Double = precioFinal - descuentoAnticipo() + propina
+    // Lo que se cobra al final: precio - anticipo + propina + productos
+    fun totalACobrar(): Double = precioFinal - descuentoAnticipo() + propina + totalProductos
 }
